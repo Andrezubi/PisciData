@@ -2,6 +2,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using PisciDataMCP.Clients;
 using System.ComponentModel;
+using System.Text.Json;
 
 namespace PisciDataMCP.Tools;
 
@@ -77,6 +78,49 @@ public class ProductionCycleTools
         return await _apiClient.GetAsync(
             $"Productioncycles/farm/{farmId}",
             authorization);
+    }
+
+    [McpServerTool]
+    [Description("Obtiene las especies disponibles para crear ciclos de producción.")]
+    public async Task<string> GetAvailableSpecies(RequestContext<CallToolRequestParams> context)
+    {
+        var authorization = GetAuthorization(context);
+
+        if (authorization is null)
+            return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
+
+        return await _apiClient.GetAsync("Productioncycles/species", authorization);
+    }
+
+    [McpServerTool]
+    [Description("Crea un nuevo ciclo de producción (siembra) en un estanque específico.")]
+    public async Task<string> CreateProductionCycle(
+        [Description("ID numérico del estanque")] int pondId,
+        [Description("ID numérico de la especie")] int speciesId,
+        [Description("Fecha de inicio/siembra en formato YYYY-MM-DD")] string startDate,
+        [Description("Cantidad inicial de peces sembrados")] int? initialFishCount,
+        [Description("Peso promedio inicial en gramos")] decimal? initialAverageWeightGrams,
+        [Description("Edad inicial en días")] int? initialAgeDays,
+        [Description("Observaciones opcionales")] string? observations,
+        RequestContext<CallToolRequestParams> context)
+    {
+        var authorization = GetAuthorization(context);
+
+        if (authorization is null)
+            return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            pondId,
+            speciesId,
+            startDate,
+            initialFishCount,
+            initialAverageWeightGrams,
+            initialAgeDays,
+            observations
+        });
+
+        return await _apiClient.PostAsync("Productioncycles", payload, authorization);
     }
 
 }

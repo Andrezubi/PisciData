@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.koinInject
@@ -31,9 +33,17 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
+    val savedBiometricsDays by sessionManager.biometricsIntervalDays.collectAsState()
+    val savedWaterHours by sessionManager.waterMeasurementIntervalHours.collectAsState()
 
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
+
+    var editingIntervals by remember { mutableStateOf(false) }
+    var biometricsDaysInput by remember(savedBiometricsDays) { mutableStateOf(savedBiometricsDays.toString()) }
+    var waterHoursInput by remember(savedWaterHours) { mutableStateOf(savedWaterHours.toString()) }
+    var intervalsMessage by remember { mutableStateOf<String?>(null) }
+    var intervalsError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(ProfileEvent.LoadProfile(1))
@@ -213,6 +223,118 @@ fun ProfileScreen(
                     }
                     if (state.successMessage != null) {
                         Text(state.successMessage!!, color = Color(0xFF19A974), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // Monitoring Intervals Settings Card
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(18.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Frecuencia de monitoreo",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0B2B3B)
+                        )
+                        TextButton(onClick = {
+                            if (editingIntervals) {
+                                biometricsDaysInput = savedBiometricsDays.toString()
+                                waterHoursInput = savedWaterHours.toString()
+                                editingIntervals = false
+                                intervalsError = null
+                            } else {
+                                editingIntervals = true
+                                intervalsMessage = null
+                                intervalsError = null
+                            }
+                        }) {
+                            Text(
+                                text = if (editingIntervals) "Cancelar" else "Editar",
+                                color = Color(0xFF1577C8),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+
+                    if (editingIntervals) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = biometricsDaysInput,
+                                onValueChange = {
+                                    biometricsDaysInput = it.filter { ch -> ch.isDigit() }
+                                    intervalsError = null
+                                },
+                                label = { Text("Tiempo entre biometrías (días)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = waterHoursInput,
+                                onValueChange = {
+                                    waterHoursInput = it.filter { ch -> ch.isDigit() }
+                                    intervalsError = null
+                                },
+                                label = { Text("Tiempo entre mediciones de agua (horas)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                singleLine = true
+                            )
+                            Button(
+                                onClick = {
+                                    val bioDays = biometricsDaysInput.toIntOrNull()
+                                    val waterHours = waterHoursInput.toIntOrNull()
+                                    when {
+                                        bioDays == null || bioDays <= 0 ->
+                                            intervalsError = "Ingresa un número válido de días para biometrías (> 0)."
+                                        waterHours == null || waterHours <= 0 ->
+                                            intervalsError = "Ingresa un número válido de horas para mediciones de agua (> 0)."
+                                        else -> {
+                                            sessionManager.setBiometricsIntervalDays(bioDays)
+                                            sessionManager.setWaterMeasurementIntervalHours(waterHours)
+                                            editingIntervals = false
+                                            intervalsError = null
+                                            intervalsMessage = "Configuración guardada correctamente."
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF19A974))
+                            ) {
+                                Text("Guardar configuración", fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ProfileInfoRow("Tiempo entre biometrías", "$savedBiometricsDays días")
+                            HorizontalDivider(color = Color(0xFFF0F4F7))
+                            ProfileInfoRow("Tiempo entre mediciones de agua", "$savedWaterHours horas")
+                        }
+                    }
+
+                    if (intervalsError != null) {
+                        Text(intervalsError!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                    if (intervalsMessage != null) {
+                        Text(intervalsMessage!!, color = Color(0xFF19A974), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

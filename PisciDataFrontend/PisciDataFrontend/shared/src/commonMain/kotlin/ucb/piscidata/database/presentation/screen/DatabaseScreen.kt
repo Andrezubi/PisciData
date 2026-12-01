@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.database.presentation.screen.alimentacion.AlimentacionTab
+import ucb.piscidata.database.presentation.screen.biometria.BiometriaTab
 import ucb.piscidata.database.presentation.screen.ciclos.CicloFormScreen
 import ucb.piscidata.database.presentation.screen.ciclos.CiclosTab
 import ucb.piscidata.database.presentation.screen.estanques.EstanquesTab
@@ -110,6 +111,7 @@ fun DatabaseScreen(
                                         DbTab.ESTANQUES -> "Administra los estanques e infraestructura"
                                         DbTab.INVENTARIO -> "Administra alimentos y suministros de tu granja"
                                         DbTab.ALIMENTACION -> "Administra los registros de alimentación"
+                                        DbTab.BIOMETRIA -> "Registra biometrías, muestras y cálculo de biomasa"
                                         DbTab.CALIDAD_AGUA -> "Monitorea y registra los parámetros de calidad del agua"
                                         DbTab.COSECHA -> "Gestiona y registra las cosechas de tus ciclos productivos"
                                         DbTab.MORTALIDAD -> "Control y seguimiento de bajas en tus ciclos productivos"
@@ -118,7 +120,7 @@ fun DatabaseScreen(
                                     color = Color(0xFF6B818B)
                                 )
                             }
-                            if (state.tab != DbTab.ALIMENTACION && state.tab != DbTab.CALIDAD_AGUA && state.tab != DbTab.COSECHA && state.tab != DbTab.MORTALIDAD) {
+                            if (state.tab != DbTab.ALIMENTACION && state.tab != DbTab.BIOMETRIA && state.tab != DbTab.CALIDAD_AGUA && state.tab != DbTab.COSECHA && state.tab != DbTab.MORTALIDAD) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = { viewModel.emitEvent(DatabaseEvent.ClickNuevo) },
@@ -133,6 +135,7 @@ fun DatabaseScreen(
                                             DbTab.ESTANQUES -> "+ Nuevo Estanque"
                                             DbTab.INVENTARIO -> "+ Nuevo Registro"
                                             DbTab.ALIMENTACION -> ""
+                                            DbTab.BIOMETRIA -> ""
                                             DbTab.CALIDAD_AGUA -> ""
                                             DbTab.COSECHA -> ""
                                             DbTab.MORTALIDAD -> ""
@@ -167,6 +170,7 @@ fun DatabaseScreen(
                                 DbTab.ESTANQUES to "Estanques",
                                 DbTab.INVENTARIO to "Inventario",
                                 DbTab.ALIMENTACION to "Alimentación",
+                                DbTab.BIOMETRIA to "Biometría",
                                 DbTab.CALIDAD_AGUA to "Calidad del agua",
                                 DbTab.COSECHA to "Cosecha",
                                 DbTab.MORTALIDAD to "Mortalidad"
@@ -197,6 +201,7 @@ fun DatabaseScreen(
                             DbTab.ESTANQUES -> EstanquesTab(state)
                             DbTab.INVENTARIO -> InventarioTab(state, viewModel)
                             DbTab.ALIMENTACION -> AlimentacionTab(state, viewModel)
+                            DbTab.BIOMETRIA -> BiometriaTab(state, viewModel)
                             DbTab.CALIDAD_AGUA -> WaterQualityTab(state, viewModel)
                             DbTab.COSECHA -> CosechaTab(state, viewModel)
                             DbTab.MORTALIDAD -> MortalidadTab(state, viewModel)

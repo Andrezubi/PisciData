@@ -29,10 +29,14 @@ class MortalityService {
     suspend fun getMortalityByCycle(cycleId: Int): Result<List<MortalityRecord>> {
         val token = sessionManager.token.value
         val paths = listOf(
+            "/api/Mortalities/cycle/$cycleId",
+            "/api/mortalities/cycle/$cycleId",
             "/api/Mortality/cycle/$cycleId",
             "/api/mortality/cycle/$cycleId",
             "/api/ProductionCycles/$cycleId/mortality",
             "/api/productioncycles/$cycleId/mortality",
+            "/api/Mortalities",
+            "/api/mortalities",
             "/api/Mortality",
             "/api/mortality"
         )
@@ -173,7 +177,10 @@ class MortalityService {
         if (token.isNullOrBlank()) {
             return Result.failure(Exception("Tu sesión expiró. Inicia sesión nuevamente."))
         }
-        val paths = listOf("/api/Mortality", "/api/mortality")
+        val paths = listOf(
+            "/api/Mortalities",
+            "/api/mortalities"
+        )
 
         for (path in paths) {
             val urls = RemoteBackendConfig.urlsFor(path)

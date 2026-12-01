@@ -20,6 +20,7 @@ import org.koin.compose.koinInject
 import ucb.piscidata.database.data.dto.CreateWaterQualityRequestDto
 import ucb.piscidata.database.data.service.ProductionCycleService
 import ucb.piscidata.database.data.service.WaterQualityService
+import ucb.piscidata.database.domain.model.BadgeVariant
 import ucb.piscidata.database.domain.model.CicloRecord
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,8 +54,9 @@ fun WaterQualityFormScreen(
         isLoadingCycles = true
         productionCycleService.getCiclos(farmId).fold(
             onSuccess = { list ->
-                cycles = list
-                selectedCycle = list.firstOrNull()
+                val activeCycles = list.filter { it.status == BadgeVariant.ACTIVO }
+                cycles = activeCycles
+                selectedCycle = activeCycles.firstOrNull()
                 isLoadingCycles = false
             },
             onFailure = {
@@ -130,13 +132,13 @@ fun WaterQualityFormScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "No hay ciclos productivos en esta granja",
+                        text = "No hay ciclos productivos activos en esta granja",
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF0B2B3B),
                         fontSize = 14.sp
                     )
                     Text(
-                        text = "Para registrar calidad de agua, primero debe crear un ciclo productivo en la sección 'Ciclos productivos'.",
+                        text = "Para registrar calidad de agua, primero debe tener un ciclo productivo activo en la sección 'Ciclos productivos'.",
                         color = Color(0xFF6B818B),
                         fontSize = 12.sp,
                         lineHeight = 16.sp

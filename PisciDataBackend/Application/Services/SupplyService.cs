@@ -82,6 +82,35 @@ namespace PisciDataBackend.Application.Services
             return (MapToDto(supply), errors);
         }
 
+        public async Task<(SupplyDto? Dto, List<string> Errors)> AdjustStockAsync(
+            int id, AdjustStockDto dto, int userId)
+        {
+            var errors = new List<string>();
+            if (!dto.NewQuantity.HasValue && !dto.Delta.HasValue)
+            {
+                errors.Add("Debe especificar NewQuantity o Delta.");
+                return (null, errors);
+            }
+
+            var supply = await _supplyRepository.GetByIdForOwnerAsync(id, userId);
+            if (supply == null)
+                return (null, errors);
+
+            var targetQty = dto.NewQuantity ?? (supply.Quantity + dto.Delta!.Value);
+            if (targetQty < 0)
+            {
+                errors.Add("La cantidad en inventario no puede ser negativa.");
+                return (null, errors);
+            }
+
+            supply.Quantity = targetQty;
+            supply.UpdatedAt = DateTime.UtcNow;
+            supply.UserId = userId;
+
+            await _supplyRepository.UpdateAsync(supply);
+            return (MapToDto(supply), errors);
+        }
+
         public async Task<bool> DeleteAsync(int id, int userId)
         {
             var supply = await _supplyRepository.GetByIdForOwnerAsync(id, userId);

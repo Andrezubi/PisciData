@@ -13,6 +13,7 @@ import ucb.piscidata.database.data.repository.FarmLookupRepositoryImpl
 import ucb.piscidata.database.data.repository.InventoryRepositoryImpl
 import ucb.piscidata.database.data.repository.PondRepositoryImpl
 import ucb.piscidata.database.data.repository.ProductionCycleRepositoryImpl
+import ucb.piscidata.database.data.service.BiometricService
 import ucb.piscidata.database.data.service.FarmLookupService
 import ucb.piscidata.database.data.service.FeedingService
 import ucb.piscidata.database.data.service.InventoryService
@@ -58,6 +59,7 @@ val dataModule = module {
     single<InventoryRepository> { InventoryRepositoryImpl(get()) }
 
     single { FeedingService() }
+    single { BiometricService() }
     single { WaterQualityService() }
     single { HarvestService() }
     single { MortalityService() }

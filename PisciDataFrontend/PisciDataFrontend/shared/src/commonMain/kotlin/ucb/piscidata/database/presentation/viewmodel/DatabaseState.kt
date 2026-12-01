@@ -3,7 +3,7 @@ package ucb.piscidata.database.presentation.viewmodel
 import ucb.piscidata.database.domain.model.*
 
 enum class DbTab {
-    CICLOS, ESTANQUES, INVENTARIO, ALIMENTACION, CALIDAD_AGUA, COSECHA, MORTALIDAD
+    CICLOS, ESTANQUES, INVENTARIO, ALIMENTACION, BIOMETRIA, CALIDAD_AGUA, COSECHA, MORTALIDAD
 }
 
 sealed interface DbView {

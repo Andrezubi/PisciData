@@ -161,8 +161,11 @@ fun WaterQualityTab(
             }
         } else {
             val filtered = measurements.filter {
+                val cycleLabel = state.ciclos.find { c -> c.numericId == it.productionCycleId }?.id ?: "Ciclo #${it.productionCycleId}"
                 state.searchQuery.isBlank() ||
                         it.pondCode.contains(state.searchQuery, true) ||
+                        (it.pondName?.contains(state.searchQuery, true) == true) ||
+                        cycleLabel.contains(state.searchQuery, true) ||
                         it.measurementDate.contains(state.searchQuery, true) ||
                         (it.observations?.contains(state.searchQuery, true) == true)
             }
@@ -172,6 +175,14 @@ fun WaterQualityTab(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(filtered) { record ->
+                    val matchedCycle = state.ciclos.find { it.numericId == record.productionCycleId }
+                    val pondTitle = if (!record.pondName.isNullOrBlank()) {
+                        "${record.pondCode} • ${record.pondName}"
+                    } else {
+                        record.pondCode
+                    }
+                    val cycleTitle = matchedCycle?.let { "${it.id} (${it.especie})" }
+                        ?: "Ciclo #${record.productionCycleId}"
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         shape = RoundedCornerShape(12.dp),
@@ -182,18 +193,29 @@ fun WaterQualityTab(
                             modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Header: Pond Code & Date/Time
+                            // Header: Pond Code & Name, Cycle & Date/Time
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Text(
-                                    text = "Estanque: ${record.pondCode}",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF1577C8)
-                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "Estanque: $pondTitle",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1577C8)
+                                    )
+                                    Text(
+                                        text = "Ciclo productivo: $cycleTitle",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF5A7584)
+                                    )
+                                }
                                 Text(
                                     text = "${record.measurementDate} • ${record.measurementTime.take(5)}",
                                     fontSize = 12.sp,

@@ -20,6 +20,7 @@ import org.koin.compose.koinInject
 import ucb.piscidata.database.data.dto.CreateHarvestRequestDto
 import ucb.piscidata.database.data.service.HarvestService
 import ucb.piscidata.database.data.service.ProductionCycleService
+import ucb.piscidata.database.domain.model.BadgeVariant
 import ucb.piscidata.database.domain.model.CicloRecord
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,7 +36,9 @@ fun CosechaFormScreen(
     val coroutineScope = rememberCoroutineScope()
 
     var cycles by remember { mutableStateOf<List<CicloRecord>>(emptyList()) }
-    var selectedCycle by remember { mutableStateOf<CicloRecord?>(initialCycle) }
+    var selectedCycle by remember {
+        mutableStateOf<CicloRecord?>(initialCycle?.takeIf { it.status == BadgeVariant.ACTIVO })
+    }
     var expandedCycleDropdown by remember { mutableStateOf(false) }
 
     var harvestDate by remember { mutableStateOf("2026-11-30") }
@@ -53,9 +56,10 @@ fun CosechaFormScreen(
         isLoadingCycles = true
         productionCycleService.getCiclos(farmId).fold(
             onSuccess = { list ->
-                cycles = list
-                if (selectedCycle == null) {
-                    selectedCycle = list.firstOrNull()
+                val activeCycles = list.filter { it.status == BadgeVariant.ACTIVO }
+                cycles = activeCycles
+                if (selectedCycle == null || activeCycles.none { it.numericId == selectedCycle?.numericId }) {
+                    selectedCycle = activeCycles.firstOrNull()
                 }
                 isLoadingCycles = false
             },

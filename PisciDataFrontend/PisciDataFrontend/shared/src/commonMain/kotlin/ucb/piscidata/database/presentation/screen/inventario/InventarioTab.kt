@@ -88,7 +88,12 @@ fun InventarioTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Button(
-                            onClick = { viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1)) },
+                            onClick = {
+                                if (item.qty > 0) {
+                                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
+                                }
+                            },
+                            enabled = item.qty > 0,
                             contentPadding = PaddingValues(8.dp),
                             modifier = Modifier.size(32.dp)
                         ) {

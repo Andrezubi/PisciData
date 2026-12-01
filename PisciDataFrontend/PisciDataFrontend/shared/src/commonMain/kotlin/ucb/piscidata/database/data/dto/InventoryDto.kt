@@ -49,3 +49,9 @@ data class CreateSupplyRequestDto(
     val unit: String,
     val minimumStock: Double? = null
 )
+
+@Serializable
+data class AdjustStockRequestDto(
+    val newQuantity: Double? = null,
+    val delta: Double? = null
+)

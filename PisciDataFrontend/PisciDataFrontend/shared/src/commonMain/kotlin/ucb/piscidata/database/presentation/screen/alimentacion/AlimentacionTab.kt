@@ -93,13 +93,15 @@ fun AlimentacionTab(
                     Text("← Volver a ciclos", color = Color(0xFF1577C8), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 }
 
-                Button(
-                    onClick = { isCreating = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text("+ Nueva Alimentación", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (ciclo.status == BadgeVariant.ACTIVO) {
+                    Button(
+                        onClick = { isCreating = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text("+ Nueva Alimentación", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
                 }
             }
 
@@ -313,9 +315,9 @@ fun AlimentacionTab(
         return
     }
 
-    // 3. Active cycles list view (first screen shown)
-    val activeCycles = state.ciclos.filter { it.status == BadgeVariant.ACTIVO }
-    val filteredCycles = activeCycles.filter {
+    // 3. All cycles list view (active cycles first)
+    val orderedCycles = state.ciclos.sortedByDescending { it.status == BadgeVariant.ACTIVO }
+    val filteredCycles = orderedCycles.filter {
         state.searchQuery.isBlank() ||
                 it.estanque.contains(state.searchQuery, true) ||
                 it.especie.contains(state.searchQuery, true) ||
@@ -329,7 +331,7 @@ fun AlimentacionTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Selecciona un ciclo activo para ver y gestionar su alimentación:",
+            text = "Selecciona un ciclo productivo para ver y gestionar su alimentación:",
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = Color(0xFF6B818B)
@@ -343,7 +345,7 @@ fun AlimentacionTab(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "No se encontraron ciclos activos.",
+                    text = "No se encontraron ciclos productivos.",
                     fontSize = 14.sp,
                     color = Color(0xFF6B818B)
                 )
@@ -393,16 +395,17 @@ fun AlimentacionTab(
                                     )
                                 }
 
+                                val isActivo = ciclo.status == BadgeVariant.ACTIVO
                                 Surface(
-                                    color = Color(0xFFE8F8F1),
+                                    color = if (isActivo) Color(0xFFE8F8F1) else Color(0xFFF0F4F7),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Text(
-                                        text = "Activo",
+                                        text = ciclo.status.displayName(),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF19A974)
+                                        color = if (isActivo) Color(0xFF19A974) else Color(0xFF6B818B)
                                     )
                                 }
                             }
