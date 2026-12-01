@@ -52,6 +52,11 @@ namespace PisciDataBackend.Application.Services
                 .Where(m => activeCycleIds.Contains(m.ProductionCycleId) && (m.IsActive == null || m.IsActive == true))
                 .ToListAsync();
 
+            var harvests = await _context.Harvests
+                .AsNoTracking()
+                .Where(h => activeCycleIds.Contains(h.ProductionCycleId) && (h.IsActive == null || h.IsActive == true))
+                .ToListAsync();
+
             var feedings = await _context.Feedings
                 .AsNoTracking()
                 .Where(f => activeCycleIds.Contains(f.ProductionCycleId) && (f.IsActive == null || f.IsActive == true))
@@ -81,7 +86,8 @@ namespace PisciDataBackend.Application.Services
 
             var totalInitialFish = activeCycles.Sum(c => c.InitialFishCount ?? 0);
             var totalMortality = mortalities.Sum(m => m.DeadFishCount);
-            var totalActiveFish = Math.Max(0, totalInitialFish - totalMortality);
+            var totalHarvested = harvests.Sum(h => h.FishCount);
+            var totalActiveFish = Math.Max(0, totalInitialFish - totalMortality - totalHarvested);
             var mortalityRate = totalInitialFish > 0
                 ? Math.Round((decimal)totalMortality / totalInitialFish * 100m, 2)
                 : 0m;
@@ -94,8 +100,9 @@ namespace PisciDataBackend.Application.Services
             {
                 var latestBio = biometrics.FirstOrDefault(b => b.ProductionCycleId == cycle.Id);
                 var cycleDead = mortalities.Where(m => m.ProductionCycleId == cycle.Id).Sum(m => m.DeadFishCount);
+                var cycleHarvested = harvests.Where(h => h.ProductionCycleId == cycle.Id).Sum(h => h.FishCount);
                 var initialCount = cycle.InitialFishCount ?? 0;
-                var aliveCount = Math.Max(0, initialCount - cycleDead);
+                var aliveCount = Math.Max(0, initialCount - cycleDead - cycleHarvested);
                 var initialWeightG = cycle.InitialAverageWeightGrams ?? 0m;
                 var latestWeightG = latestBio?.AverageWeightGrams ?? initialWeightG;
                 var cycleBiomassKg = latestBio?.BiomassKg

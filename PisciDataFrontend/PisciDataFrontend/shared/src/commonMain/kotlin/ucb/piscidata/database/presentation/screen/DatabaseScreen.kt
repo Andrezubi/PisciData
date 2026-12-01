@@ -24,6 +24,8 @@ import ucb.piscidata.database.presentation.screen.inventario.FeedFormScreen
 import ucb.piscidata.database.presentation.screen.inventario.InventarioTab
 import ucb.piscidata.database.presentation.screen.inventario.SupplyFormScreen
 import ucb.piscidata.database.presentation.screen.waterquality.WaterQualityTab
+import ucb.piscidata.database.presentation.screen.cosecha.CosechaTab
+import ucb.piscidata.database.presentation.screen.mortalidad.MortalidadTab
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
 import ucb.piscidata.database.presentation.viewmodel.DbTab
@@ -109,12 +111,14 @@ fun DatabaseScreen(
                                         DbTab.INVENTARIO -> "Administra alimentos y suministros de tu granja"
                                         DbTab.ALIMENTACION -> "Administra los registros de alimentación"
                                         DbTab.CALIDAD_AGUA -> "Monitorea y registra los parámetros de calidad del agua"
+                                        DbTab.COSECHA -> "Gestiona y registra las cosechas de tus ciclos productivos"
+                                        DbTab.MORTALIDAD -> "Control y seguimiento de bajas en tus ciclos productivos"
                                     },
                                     fontSize = 12.sp,
                                     color = Color(0xFF6B818B)
                                 )
                             }
-                            if (state.tab != DbTab.ALIMENTACION && state.tab != DbTab.CALIDAD_AGUA) {
+                            if (state.tab != DbTab.ALIMENTACION && state.tab != DbTab.CALIDAD_AGUA && state.tab != DbTab.COSECHA && state.tab != DbTab.MORTALIDAD) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(
                                     onClick = { viewModel.emitEvent(DatabaseEvent.ClickNuevo) },
@@ -130,6 +134,8 @@ fun DatabaseScreen(
                                             DbTab.INVENTARIO -> "+ Nuevo Registro"
                                             DbTab.ALIMENTACION -> ""
                                             DbTab.CALIDAD_AGUA -> ""
+                                            DbTab.COSECHA -> ""
+                                            DbTab.MORTALIDAD -> ""
                                         },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -161,7 +167,9 @@ fun DatabaseScreen(
                                 DbTab.ESTANQUES to "Estanques",
                                 DbTab.INVENTARIO to "Inventario",
                                 DbTab.ALIMENTACION to "Alimentación",
-                                DbTab.CALIDAD_AGUA to "Calidad del agua"
+                                DbTab.CALIDAD_AGUA to "Calidad del agua",
+                                DbTab.COSECHA to "Cosecha",
+                                DbTab.MORTALIDAD to "Mortalidad"
                             ).forEach { (tab, label) ->
                                 val selected = state.tab == tab
                                 TextButton(onClick = { viewModel.emitEvent(DatabaseEvent.ChangeTab(tab)) }) {
@@ -190,6 +198,8 @@ fun DatabaseScreen(
                             DbTab.INVENTARIO -> InventarioTab(state, viewModel)
                             DbTab.ALIMENTACION -> AlimentacionTab(state, viewModel)
                             DbTab.CALIDAD_AGUA -> WaterQualityTab(state, viewModel)
+                            DbTab.COSECHA -> CosechaTab(state, viewModel)
+                            DbTab.MORTALIDAD -> MortalidadTab(state, viewModel)
                         }
                     }
                 }

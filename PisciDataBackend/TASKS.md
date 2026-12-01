@@ -1,317 +1,293 @@
-# TASKS.md — Implementación del módulo de Calidad del Agua (Backend) — PisciData
+# Tasks.md — Implementación del módulo de Mortalidad (Backend)
 
 ## Objetivo
 
-Implementar completamente el módulo de **Calidad del Agua** en el backend de PisciData para que funcione como una nueva sección de la pantalla Base de Datos.
+Implementar completamente la funcionalidad de **Mortalidad** en el backend de PisciData, permitiendo consultar los ciclos productivos, obtener los registros de mortalidad asociados a un ciclo seleccionado, consultar resúmenes de pérdidas y registrar nuevos eventos de mortalidad.
 
-El sistema debe permitir consultar, registrar, gestionar y analizar las mediciones reales de calidad del agua de los estanques de las granjas del usuario, utilizando exclusivamente la base de datos y las reglas de negocio correspondientes.
+Toda la información debe provenir de la base de datos real, respetando las relaciones, reglas de negocio, validaciones, autenticación y arquitectura actual del proyecto.
 
-La implementación debe incluir toda la lógica necesaria, persistencia, endpoints, validaciones, relaciones, seguridad, consultas históricas y evaluación de parámetros.
+## Restricciones obligatorias
 
-**No debe existir ningún dato hardcodeado. Toda la información debe obtenerse de las tablas existentes en la base de datos o calcularse mediante reglas de negocio justificadas y correctamente implementadas.**
-
----
-
-## 1. Análisis previo de arquitectura y base de datos
-
-Antes de implementar:
-
-- Analiza la arquitectura completa del backend.
-- Revisa controladores, servicios, repositorios, DTOs, entidades y patrones utilizados.
-- Inspecciona la estructura real de la base de datos.
-- Identifica todas las tablas relacionadas directa o indirectamente con la calidad del agua.
-- Analiza sus relaciones, restricciones, claves foráneas y campos.
-- Revisa la implementación actual de la pantalla Base de Datos.
-- Revisa las funcionalidades existentes de estanques, granjas y ciclos productivos.
-- Identifica si ya existe una implementación parcial de calidad del agua.
-- Revisa si existen tablas de referencias, rangos recomendados, parámetros de calidad, alertas o cálculos relacionados.
-- Analiza cómo se identifica al usuario autenticado y cómo se valida su acceso a una granja.
-
-No inventes estructuras ni dupliques funcionalidades existentes. Aprovecha y completa las implementaciones actuales.
+- Trabajar exclusivamente en el proyecto Backend.
+- No modificar archivos del frontend.
+- Revisar el código existente antes de implementar.
+- Revisar la base de datos real, incluyendo tablas, columnas, relaciones, claves foráneas, restricciones y tipos de datos.
+- No inventar campos, tablas, relaciones, endpoints ni reglas de negocio.
+- No utilizar datos hardcodeados.
+- Mantener la arquitectura, convenciones, tecnologías y estructura existentes.
+- No romper ni modificar innecesariamente funcionalidades existentes.
+- Implementar directamente la funcionalidad, no limitarse a proponer cambios.
 
 ---
 
-## 2. Revisión de las tablas relacionadas
+## 1. Análisis previo
 
-Identifica todas las tablas que contengan información relacionada con calidad del agua.
+Antes de comenzar la implementación:
 
-Analiza, entre otras, las tablas o entidades que puedan corresponder a:
+1. Revisar la estructura del backend.
+2. Identificar la arquitectura y las capas existentes:
+   - Controllers.
+   - Services o casos de uso.
+   - Repositories.
+   - Entities y modelos.
+   - DTOs.
+   - Validaciones.
+   - Autenticación y autorización.
+3. Revisar los módulos existentes relacionados con:
+   - Ciclos productivos.
+   - Estanques.
+   - Mortalidad.
+   - Cosecha.
+   - Biométricas.
+   - Calidad del agua.
+   - Inventario.
+4. Revisar la base de datos y localizar la tabla correspondiente a mortalidad.
+5. Identificar los campos reales de dicha tabla.
+6. Revisar las relaciones entre mortalidad, ciclo productivo, estanque, granja y usuario.
+7. Verificar cómo se calcula actualmente la cantidad de peces disponibles de un ciclo productivo.
+8. Revisar si existe alguna lógica relacionada con porcentajes de mortalidad, acumulados, causas o alertas.
 
-- Mediciones de calidad del agua.
-- Parámetros fisicoquímicos.
-- Referencias o rangos recomendados.
-- Estanques.
-- Granjas.
-- Ciclos productivos.
-- Especies.
-- Usuarios.
-- Alertas o registros relacionados.
-
-En caso de que el proyecto cuente con entidades como `WaterQuality` y `WaterQualityReference`, analiza su estructura real y utiliza sus campos, relaciones y reglas.
-
-Verifica qué parámetros se almacenan realmente, por ejemplo:
-
-- Temperatura.
-- pH.
-- Oxígeno disuelto.
-- Transparencia.
-- Otros parámetros que existan en el modelo real.
-
-No agregues parámetros que no estén contemplados en el modelo o que no sean necesarios para los requerimientos del sistema.
-
----
-
-## 3. Consultas de calidad del agua
-
-Implementa la lógica para consultar los registros reales de calidad del agua.
-
-Debe permitir:
-
-- Obtener mediciones de las granjas del usuario.
-- Obtener registros de una granja específica.
-- Obtener mediciones de un estanque específico.
-- Consultar el historial de mediciones.
-- Obtener el último registro de calidad del agua de cada estanque.
-- Consultar mediciones por fechas, si corresponde.
-- Consultar registros relacionados con un ciclo productivo, si existe dicha relación.
-- Ordenar los registros cronológicamente.
-- Obtener información del estanque asociado a cada medición.
-- Obtener la información de la granja correspondiente.
-
-Las consultas deben ser eficientes y evitar cargar datos innecesarios.
+La implementación debe ajustarse al modelo real del sistema.
 
 ---
 
-## 4. Registro de nuevas mediciones
+## 2. Consulta de ciclos productivos disponibles
 
-Implementa la lógica completa para registrar datos de calidad del agua.
+Implementar o adaptar el endpoint necesario para obtener los ciclos productivos disponibles para consultar y registrar mortalidad.
 
-El registro debe incluir los parámetros que realmente estén contemplados en la base de datos, por ejemplo:
+La respuesta debe contener la información real necesaria para identificar cada ciclo, incluyendo, cuando esté disponible:
 
-- Estanque.
-- Fecha y hora de medición.
-- Temperatura.
-- pH.
-- Oxígeno disuelto.
-- Transparencia.
-- Otros parámetros existentes.
-- Observaciones, si están contempladas.
+- Identificador del ciclo productivo.
+- Nombre o código del estanque.
+- Especie.
+- Fecha de inicio.
+- Estado del ciclo.
+- Cantidad inicial de peces.
+- Cantidad actual de peces disponibles.
+- Peso promedio actual.
+- Edad actual del ciclo.
 
-La selección del estanque debe validarse desde backend.
+Determinar, de acuerdo con las reglas del proyecto, qué ciclos permiten registrar mortalidad.
 
-El sistema debe verificar:
+No asumir que los ciclos finalizados o inactivos deben permitir nuevos registros.
 
-- Que el estanque exista.
-- Que pertenezca a una granja válida.
-- Que la granja pertenezca al usuario autenticado o que el usuario tenga acceso autorizado.
-- Que los valores registrados sean válidos.
+La consulta debe respetar la granja a la que pertenece el usuario autenticado.
+
+---
+
+## 3. Consulta de mortalidad por ciclo productivo
+
+Implementar un endpoint que permita consultar todos los registros de mortalidad correspondientes al ciclo productivo seleccionado.
+
+La información debe provenir de la base de datos y respetar las relaciones reales.
+
+Cada registro debe incluir los campos existentes que sean necesarios para la visualización, por ejemplo, si están definidos:
+
+- Identificador del registro.
+- Identificador del ciclo productivo.
+- Fecha del evento.
+- Cantidad de peces muertos.
+- Causa de mortalidad.
+- Observaciones.
+- Peso promedio, si corresponde.
+- Otros campos existentes.
+
+No crear campos adicionales si no están definidos en el modelo real.
+
+La consulta debe devolver exclusivamente los registros relacionados con el ciclo solicitado.
+
+---
+
+## 4. Resumen de mortalidad
+
+Implementar la lógica necesaria para obtener un resumen de mortalidad correspondiente al ciclo seleccionado.
+
+Cuando los datos permitan calcularlos, incluir:
+
+- Total acumulado de peces muertos.
+- Cantidad de eventos de mortalidad registrados.
+- Fecha del último registro.
+- Cantidad de peces restantes.
+- Porcentaje acumulado de mortalidad.
+- Información del evento más reciente.
+- Otros indicadores relevantes disponibles.
+
+### Reglas de cálculo
+
+Verificar las reglas de negocio actuales antes de realizar cálculos.
+
+El porcentaje de mortalidad debe calcularse utilizando la cantidad inicial de peces y el total acumulado de peces muertos, si esa es la definición utilizada por el proyecto.
+
+Evitar:
+
+- Divisiones entre cero.
+- Resultados negativos o inconsistentes.
+- Duplicación de registros.
+- Descuentos duplicados en la cantidad de peces.
+- Cálculos que contradigan el módulo de ciclos productivos.
+
+La cantidad actual de peces debe mantener consistencia con las cosechas y mortalidades registradas.
+
+Si ya existe un servicio que calcula peces restantes, reutilizarlo.
+
+---
+
+## 5. Registro de nuevos eventos de mortalidad
+
+Implementar el endpoint y la lógica de negocio necesarios para registrar nuevos eventos de mortalidad.
+
+El backend debe recibir los datos enviados por el frontend, validarlos y persistirlos correctamente.
+
+El formulario debe utilizar los campos reales de la base de datos.
+
+### Validaciones
+
+Validar según las reglas reales del sistema:
+
+- Que el ciclo productivo exista.
+- Que el ciclo pertenezca a una granja del usuario autenticado.
+- Que el ciclo permita registrar mortalidad.
+- Que la fecha del evento sea válida.
 - Que los campos obligatorios estén presentes.
-- Que los valores respeten los tipos de datos y restricciones de la base de datos.
-- Que la fecha de medición sea válida.
-- Que las relaciones se registren correctamente.
+- Que la cantidad de peces muertos sea válida y mayor que cero, si así lo exige el modelo.
+- Que la cantidad registrada no supere la cantidad de peces disponibles, cuando esta sea una regla de negocio aplicable.
+- Que las observaciones y demás campos respeten las restricciones de longitud y formato.
+- Que no se generen inconsistencias con las cosechas y registros de mortalidad existentes.
 
-No permitas que el frontend pueda registrar mediciones en estanques pertenecientes a otros usuarios.
-
----
-
-## 5. Rangos de referencia y evaluación de parámetros
-
-Analiza las tablas de referencia existentes para determinar cómo evaluar los parámetros de calidad del agua.
-
-Si existe una tabla de referencias, como `WaterQualityReference`, utiliza sus datos reales para establecer los rangos de evaluación.
-
-Implementa una lógica que permita identificar, según los datos y reglas reales:
-
-- Parámetros dentro del rango recomendado.
-- Parámetros por debajo del rango.
-- Parámetros por encima del rango.
-- Parámetros que requieren atención.
-- Parámetros para los cuales no existe referencia disponible.
-
-La evaluación debe realizarse en backend cuando corresponda a la lógica de negocio.
-
-No hardcodees rangos que ya existan en la base de datos.
-
-Si las referencias dependen de especies, ciclos, condiciones específicas u otras relaciones, analiza e implementa correctamente esas dependencias.
-
-No inventes recomendaciones técnicas ni rangos biológicos. Utiliza los valores de referencia que existan en la base de datos y las reglas documentadas del proyecto.
-
-Si no existe una referencia para un parámetro, no inventes una. Devuelve la información como no evaluada o sin referencia disponible.
+No aceptar registros de mortalidad en ciclos pertenecientes a otros usuarios.
 
 ---
 
-## 6. Resumen y estado de calidad del agua
+## 6. Persistencia y consistencia de datos
 
-Implementa los datos necesarios para que el frontend pueda mostrar resúmenes útiles de calidad del agua.
+Garantizar que los registros se guarden correctamente en la base de datos.
 
-Evalúa la posibilidad de proporcionar:
+Después de registrar un evento:
 
-- Última medición de cada estanque.
-- Fecha de la última medición.
-- Valores actuales de cada parámetro.
-- Estado de los parámetros evaluados.
-- Cantidad de parámetros dentro del rango.
-- Cantidad de parámetros fuera del rango.
-- Mediciones que requieren atención.
-- Historial de variaciones.
-- Estado general de calidad del agua, cuando las reglas de negocio permitan calcularlo.
+- El registro debe persistirse.
+- Debe estar asociado al ciclo productivo correcto.
+- Debe poder recuperarse en las consultas del historial.
+- Debe actualizarse el resumen de mortalidad.
+- Debe actualizarse correctamente la cantidad de peces disponibles según las reglas actuales.
+- No se deben duplicar registros.
+- Utilizar transacciones cuando existan varias operaciones relacionadas que deban completarse de manera consistente.
 
-El estado general debe basarse en información real y reglas coherentes.
+No modificar directamente la cantidad inicial de peces del ciclo para registrar mortalidad, salvo que el modelo existente establezca expresamente esa lógica.
 
-No devuelvas estadísticas ficticias ni indicadores estáticos.
-
-Si el frontend necesita gráficos históricos, proporciona los datos necesarios mediante consultas apropiadas.
+Preferir mantener la trazabilidad mediante registros históricos y utilizar los cálculos existentes.
 
 ---
 
-## 7. CRUD y gestión de registros
+## 7. Seguridad y autorización
 
-Implementa las operaciones necesarias según las reglas actuales del proyecto:
+Aplicar el sistema de autenticación y autorización existente.
 
-- Crear mediciones.
-- Consultar mediciones.
-- Consultar detalle.
-- Editar mediciones, si está permitido.
-- Eliminar mediciones, si está permitido.
+- Obtener el usuario autenticado mediante los mecanismos actuales.
+- Verificar que el ciclo pertenezca a una granja propiedad del usuario.
+- Impedir la consulta de registros de otros usuarios.
+- Impedir el registro de mortalidad en ciclos ajenos.
+- Proteger todos los endpoints involucrados.
+- Validar la autorización desde el backend, sin confiar en el frontend.
 
-Si los registros son históricos y no deben modificarse o eliminarse libremente, respeta las reglas de negocio correspondientes.
-
-Implementa correctamente las fechas de creación, actualización y medición, si existen.
-
-No permitas modificaciones que generen inconsistencias en los datos históricos.
+No confiar únicamente en el identificador del ciclo enviado en la solicitud.
 
 ---
 
-## 8. Endpoints
+## 8. Endpoints y DTOs
 
-Implementa o completa los endpoints REST necesarios para integrar el módulo con frontend.
+Crear o adaptar los endpoints necesarios siguiendo las convenciones existentes.
 
-Contempla operaciones como:
+Implementar la funcionalidad para:
 
-- Obtener registros de calidad del agua.
-- Obtener mediciones por granja.
-- Obtener mediciones por estanque.
-- Obtener historial de mediciones.
-- Obtener última medición de un estanque.
-- Obtener resumen de calidad del agua.
-- Obtener referencias y rangos de parámetros.
-- Registrar una medición.
-- Obtener detalle de una medición.
-- Actualizar una medición, si corresponde.
-- Eliminar una medición, si corresponde.
+1. Consultar ciclos productivos disponibles para mortalidad.
+2. Consultar el historial de mortalidad de un ciclo productivo.
+3. Consultar el resumen de mortalidad del ciclo, si corresponde.
+4. Registrar un nuevo evento de mortalidad.
 
-Utiliza las convenciones de rutas y estructura existentes en PisciData.
+Crear o modificar DTOs únicamente cuando sea necesario.
 
-Los endpoints deben:
+Los contratos deben coincidir con las entidades y campos reales de la base de datos.
 
-- Utilizar DTOs apropiados.
-- No exponer entidades directamente.
-- Validar las solicitudes.
-- Manejar correctamente errores.
-- Retornar códigos HTTP apropiados.
-- Mantener consistencia con el resto de la API.
-- Evitar duplicar endpoints existentes.
+Documentar:
 
----
-
-## 9. Seguridad y autorización
-
-Todas las operaciones deben respetar la autenticación y autorización del backend.
-
-- Obtener el usuario autenticado mediante el mecanismo existente.
-- Validar el acceso a la granja.
-- Validar que el estanque pertenezca a la granja correspondiente.
-- Evitar acceso a registros de otros usuarios.
-- Evitar que se manipulen IDs para acceder a mediciones ajenas.
-- Validar la propiedad de los registros al editarlos o eliminarlos.
-- No confiar en identificadores enviados por el frontend sin verificarlos.
-
----
-
-## 10. Integración con el módulo de estanques
-
-La sección de calidad del agua debe integrarse coherentemente con la información de estanques existente.
-
-Analiza si los registros de calidad del agua deben relacionarse con:
-
-- El estanque.
-- La granja.
-- El ciclo productivo activo.
-- La especie.
-- Otras entidades existentes.
-
-Implementa las relaciones necesarias utilizando la estructura actual de la base de datos.
-
-No dupliques información de estanques o granjas en los registros si ya existe una relación adecuada.
-
-Cuando se consulte calidad del agua, debe ser posible identificar claramente a qué estanque pertenece cada medición.
-
----
-
-## 11. Validaciones y manejo de errores
-
-Implementa validaciones para:
-
-- Valores numéricos.
-- Campos obligatorios.
-- Rangos permitidos por el tipo de dato.
-- Fechas.
-- Existencia de estanques.
-- Existencia de granjas.
-- Autorización del usuario.
-- Consistencia de relaciones.
-- Valores inválidos.
-- Registros inexistentes.
-- Parámetros no contemplados.
-- Referencias inexistentes.
-
-Los mensajes de error deben ser claros y adecuados para que frontend pueda mostrarlos al usuario.
-
----
-
-## 12. Pruebas
-
-Implementa o actualiza pruebas para verificar:
-
-- Consultar registros.
-- Consultar por granja.
-- Consultar por estanque.
-- Consultar historial.
-- Consultar última medición.
-- Registrar mediciones.
-- Validar valores.
-- Evaluar parámetros con referencias reales.
-- Manejar parámetros sin referencias.
-- Obtener resúmenes.
-- Editar registros, si corresponde.
-- Eliminar registros, si corresponde.
-- Autenticación.
-- Autorización.
-- Protección de datos entre usuarios.
-- Relaciones correctas con estanques y granjas.
-- Persistencia real.
-- Ausencia de datos hardcodeados.
-
----
-
-## 13. Resultado esperado
-
-El backend debe contar con un módulo de Calidad del Agua completamente funcional y preparado para integrarse en la pantalla Base de Datos de PisciData.
-
-Debe permitir que frontend consulte, registre y gestione información real de calidad del agua, utilizando los datos de la base de datos y las reglas de negocio correspondientes.
-
-Implementa directamente los cambios en el proyecto.
-
-Al finalizar, documenta:
-
-- Entidades y tablas utilizadas.
-- Cambios realizados en base de datos.
-- Migraciones creadas.
-- Endpoints implementados.
-- DTOs creados o modificados.
-- Reglas de negocio implementadas.
+- Método HTTP.
+- Ruta.
+- Parámetros.
+- DTO de entrada.
+- DTO de salida.
 - Validaciones.
-- Pruebas realizadas.
-- Funcionalidades pendientes, si las hubiera.
+- Respuestas de éxito.
+- Errores posibles.
 
-**Prioridad: implementación real, persistencia correcta, seguridad por granja, referencias dinámicas y ausencia absoluta de hardcoding.**
+---
+
+## 9. Manejo de errores
+
+Implementar respuestas claras y consistentes con el backend actual.
+
+Considerar:
+
+- Ciclo productivo inexistente.
+- Ciclo no autorizado.
+- Ciclo que no permite nuevos registros.
+- Cantidad de peces muertos inválida.
+- Cantidad superior a los peces disponibles.
+- Datos incompletos.
+- Errores de persistencia.
+- Errores inesperados.
+
+No exponer información sensible, SQL ni detalles internos de las excepciones.
+
+---
+
+## 10. Pruebas
+
+Crear o actualizar pruebas siguiendo la estructura del proyecto.
+
+Verificar al menos:
+
+- Consulta de ciclos disponibles.
+- Consulta de registros de mortalidad por ciclo.
+- Consulta de un ciclo inexistente.
+- Consulta de ciclos de otra granja.
+- Registro exitoso de mortalidad.
+- Registro con campos inválidos.
+- Registro con cantidad superior a los peces disponibles, si aplica.
+- Registro en ciclos que no permiten mortalidad.
+- Persistencia correcta.
+- Actualización de totales y peces restantes.
+- Autenticación y autorización.
+
+---
+
+## 11. Criterios de finalización
+
+La implementación estará terminada cuando:
+
+- Se puedan consultar ciclos disponibles.
+- Se pueda consultar el historial de mortalidad por ciclo.
+- Se pueda consultar un resumen de mortalidad.
+- Se puedan registrar eventos nuevos.
+- Los datos se guarden correctamente.
+- Las cantidades sean consistentes con el ciclo productivo.
+- Los cálculos no dupliquen descuentos de cosecha o mortalidad.
+- Se respeten las relaciones de la base de datos.
+- Se respeten la autenticación y autorización.
+- Los endpoints funcionen correctamente.
+- No se modifique el frontend.
+- No se rompan funcionalidades existentes.
+
+## Entrega final
+
+Al finalizar, proporcionar un resumen indicando:
+
+- Archivos modificados y creados.
+- Endpoints implementados.
+- DTOs utilizados.
+- Tablas y relaciones utilizadas.
+- Validaciones implementadas.
+- Reglas de negocio aplicadas.
+- Pruebas realizadas y resultados.
+- Limitaciones encontradas.
+
+Implementar la funcionalidad directamente en el backend.

@@ -67,6 +67,8 @@ class DatabaseViewModel(
             DbTab.INVENTARIO -> _state.update { it.copy(showInventoryTypeDialog = true) }
             DbTab.ALIMENTACION -> {}
             DbTab.CALIDAD_AGUA -> {}
+            DbTab.COSECHA -> {}
+            DbTab.MORTALIDAD -> {}
         }
     }
 

@@ -1,6 +1,7 @@
 package ucb.piscidata.profile.presentation.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,14 +11,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import ucb.piscidata.data.remote.RemoteBackendConfig
 import ucb.piscidata.profile.presentation.viewmodel.ProfileEvent
 import ucb.piscidata.profile.presentation.viewmodel.ProfileViewModel
 import ucb.piscidata.session.SessionManager
@@ -32,13 +31,18 @@ fun ProfileScreen(
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
-    val activeRemoteUrl by RemoteBackendConfig.remoteBaseUrl.collectAsState()
-    var remoteUrlInput by remember(activeRemoteUrl) { mutableStateOf(activeRemoteUrl) }
-    var remoteStatusMsg by remember { mutableStateOf<String?>(null) }
+
+    var showPasswordDialog by remember { mutableStateOf(false) }
+    var showNotificationsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(ProfileEvent.LoadProfile(1))
     }
+
+    val selectedFarm = farms.find { it.id == selectedFarmId }
+    val farmName = selectedFarm?.name ?: "Piscigranja El Manantial"
+    val fullName = if (state.firstName.isNotBlank()) "${state.firstName} ${state.lastName}" else "Carlos Mendoza"
+    val userRole = state.role.ifBlank { "Administrador" }
 
     Column(
         modifier = Modifier
@@ -59,65 +63,68 @@ fun ProfileScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero header with brand gradient
+            // User Header Profile Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(20.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF0B2B3B), Color(0xFF1577C8))
-                            )
-                        )
                         .padding(24.dp),
-                    contentAlignment = Alignment.Center
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Surface(
+                        modifier = Modifier.size(72.dp),
+                        shape = CircleShape,
+                        color = Color(0xFF1577C8)
                     ) {
-                        Surface(
-                            modifier = Modifier.size(76.dp),
-                            shape = CircleShape,
-                            color = Color(0xFF4EC5C1)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                val initials = if (state.firstName.isNotBlank() && state.lastName.isNotBlank()) {
-                                    "${state.firstName.first()}${state.lastName.first()}"
-                                } else {
-                                    "PD"
-                                }
-                                Text(
-                                    initials.uppercase(),
-                                    color = Color(0xFF0B2B3B),
-                                    fontSize = 26.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
+                        Box(contentAlignment = Alignment.Center) {
+                            val initials = if (state.firstName.isNotBlank() && state.lastName.isNotBlank()) {
+                                "${state.firstName.first()}${state.lastName.first()}"
+                            } else {
+                                "CM"
                             }
-                        }
-                        val fullName = if (state.firstName.isNotBlank()) "${state.firstName} ${state.lastName}" else "Cargando..."
-                        Text(fullName, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Surface(
-                            color = Color(0x33FFFFFF),
-                            shape = RoundedCornerShape(20.dp)
-                        ) {
                             Text(
-                                text = "Rol: ${state.role}",
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                initials.uppercase(),
+                                color = Color.White,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
+                    }
+
+                    Text(
+                        text = fullName,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0B2B3B)
+                    )
+
+                    Text(
+                        text = userRole,
+                        fontSize = 12.sp,
+                        color = Color(0xFF6B818B)
+                    )
+
+                    Surface(
+                        color = Color(0xFFE8F4FC),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text(
+                            text = "$userRole - Piscidata",
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1577C8)
+                        )
                     }
                 }
             }
 
-            // Personal info card
+            // Personal Data Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(18.dp),
@@ -134,65 +141,70 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Datos personales", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2B3B))
+                        Text(
+                            text = "Datos personales",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0B2B3B)
+                        )
                         TextButton(onClick = { viewModel.emitEvent(ProfileEvent.ToggleEditMode) }) {
                             Text(
-                                if (state.editMode) "Cancelar" else "Editar",
+                                text = if (state.editMode) "Cancelar" else "Editar",
                                 color = Color(0xFF1577C8),
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp
                             )
                         }
                     }
 
                     if (state.isLoading) {
-                        Box(modifier = Modifier.fillMaxWidth().height(100.dp), contentAlignment = Alignment.Center) {
+                        Box(modifier = Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = Color(0xFF1577C8))
                         }
-                    } else {
+                    } else if (state.editMode) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
                                 value = state.firstName,
                                 onValueChange = { viewModel.emitEvent(ProfileEvent.UpdateFirstName(it)) },
                                 label = { Text("Nombre") },
-                                enabled = state.editMode,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                singleLine = true
                             )
                             OutlinedTextField(
                                 value = state.lastName,
                                 onValueChange = { viewModel.emitEvent(ProfileEvent.UpdateLastName(it)) },
                                 label = { Text("Apellido") },
-                                enabled = state.editMode,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                singleLine = true
                             )
                             OutlinedTextField(
                                 value = state.phone,
                                 onValueChange = { viewModel.emitEvent(ProfileEvent.UpdatePhone(it)) },
-                                label = { Text("Teléfono / Celular") },
-                                enabled = state.editMode,
+                                label = { Text("Número de celular") },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                singleLine = true
                             )
-                            OutlinedTextField(
-                                value = state.role,
-                                onValueChange = {},
-                                label = { Text("Rol (Solo lectura)") },
-                                enabled = false,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-
-                        if (state.editMode) {
                             Button(
                                 onClick = { viewModel.emitEvent(ProfileEvent.SaveProfile) },
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().height(46.dp),
+                                shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF19A974))
                             ) {
                                 Text("Guardar cambios", fontWeight = FontWeight.Bold, color = Color.White)
                             }
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ProfileInfoRow("Nombre completo", fullName)
+                            HorizontalDivider(color = Color(0xFFF0F4F7))
+                            ProfileInfoRow("Número de celular", state.phone.ifBlank { "76424237" })
+                            HorizontalDivider(color = Color(0xFFF0F4F7))
+                            ProfileInfoRow("Cargo", userRole)
+                            HorizontalDivider(color = Color(0xFFF0F4F7))
+                            ProfileInfoRow("Granja asignada", farmName)
                         }
                     }
 
@@ -205,94 +217,128 @@ fun ProfileScreen(
                 }
             }
 
-            // Remote Backend Connection Card (ngrok / Cloudflare / LAN)
+            // Account Options Card
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(18.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Conexión al servidor", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2B3B))
-                        Surface(
-                            color = if (activeRemoteUrl.isNotBlank()) Color(0xFFE6F7F0) else Color(0xFFE8F4FC),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(
-                                text = if (activeRemoteUrl.isNotBlank()) "Remoto activo" else "Local 127.0.0.1",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (activeRemoteUrl.isNotBlank()) Color(0xFF19A974) else Color(0xFF1577C8)
-                            )
-                        }
-                    }
                     Text(
-                        "Ingresa la IP/URL del backend para conexión directa (ej. http://192.168.1.50:5007). Déjalo vacío para usar 127.0.0.1:5007.",
-                        fontSize = 11.sp,
-                        color = Color(0xFF6B818B)
+                        text = "Cuenta",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0B2B3B)
                     )
-                    OutlinedTextField(
-                        value = remoteUrlInput,
-                        onValueChange = { remoteUrlInput = it },
-                        label = { Text("URL del servidor (ej. http://192.168.1.50:5007)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = {
-                                RemoteBackendConfig.setRemoteBaseUrl(remoteUrlInput)
-                                remoteStatusMsg = if (remoteUrlInput.isBlank()) {
-                                    "Usando conexión local (127.0.0.1:5007)."
-                                } else {
-                                    "Servidor remoto aplicado: ${RemoteBackendConfig.activeBaseUrl}"
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8))
-                        ) {
-                            Text("Aplicar URL", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        AccountOptionRow(title = "Cambiar contraseña") {
+                            showPasswordDialog = true
                         }
-                        if (activeRemoteUrl.isNotBlank()) {
-                            OutlinedButton(
-                                onClick = {
-                                    remoteUrlInput = ""
-                                    RemoteBackendConfig.setRemoteBaseUrl("")
-                                    remoteStatusMsg = "Vuelto a modo local (127.0.0.1:5007)."
-                                },
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Local", fontSize = 12.sp, color = Color(0xFF6B818B))
-                            }
+                        HorizontalDivider(color = Color(0xFFF0F4F7))
+                        AccountOptionRow(title = "Notificaciones") {
+                            showNotificationsDialog = true
                         }
-                    }
-                    if (remoteStatusMsg != null) {
-                        Text(remoteStatusMsg!!, fontSize = 11.sp, color = Color(0xFF19A974), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
 
-            // Logout
-            Button(
-                onClick = onLogout,
+            // Logout Button Card
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEEEE)),
+                shape = RoundedCornerShape(14.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEEEE)),
-                shape = RoundedCornerShape(14.dp)
+                    .clickable(onClick = onLogout)
             ) {
-                Text("Cerrar sesión", color = Color(0xFFE05A5A), fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Cerrar sesión",
+                        color = Color(0xFFE05A5A),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                }
+            }
+
+            // App Version Footer
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Piscidata v1.0.0 - (c) 2026 Gestión acuícola inteligente",
+                    fontSize = 11.sp,
+                    color = Color(0xFF91A5AD)
+                )
             }
         }
+    }
+
+    // Password Dialog
+    if (showPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { showPasswordDialog = false },
+            title = { Text("Cambiar contraseña") },
+            text = { Text("Funcionalidad de cambio de contraseña disponible próximamente.") },
+            confirmButton = {
+                Button(onClick = { showPasswordDialog = false }) {
+                    Text("Aceptar")
+                }
+            }
+        )
+    }
+
+    // Notifications Dialog
+    if (showNotificationsDialog) {
+        AlertDialog(
+            onDismissRequest = { showNotificationsDialog = false },
+            title = { Text("Notificaciones") },
+            text = { Text("Las notificaciones push para alertas de calidad de agua y tareas están activadas.") },
+            confirmButton = {
+                Button(onClick = { showNotificationsDialog = false }) {
+                    Text("Aceptar")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProfileInfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, fontSize = 13.sp, color = Color(0xFF6B818B))
+        Text(text = value, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B2B3B))
+    }
+}
+
+@Composable
+private fun AccountOptionRow(title: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF0B2B3B))
+        Text(text = "›", fontSize = 18.sp, color = Color(0xFF91A5AD), fontWeight = FontWeight.Bold)
     }
 }

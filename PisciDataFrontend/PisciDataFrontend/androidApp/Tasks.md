@@ -1,355 +1,388 @@
-# TASKS.md — Implementación de la sección Calidad del Agua (Frontend) — PisciData
+# Tasks.md — Implementación del módulo de Mortalidad (Frontend)
 
 ## Objetivo
 
-Agregar una nueva sección de **Calidad del Agua** dentro de la pantalla Base de Datos de PisciData, manteniendo la estructura visual, identidad y navegación existente.
+Implementar el sector de **Mortalidad** en el frontend de PisciData, permitiendo seleccionar un ciclo productivo, consultar su historial de mortalidad, visualizar estadísticas y registrar nuevos eventos mediante un formulario conectado correctamente al backend.
 
-Esta sección debe permitir consultar, visualizar, registrar y gestionar las mediciones de calidad del agua de los estanques de las granjas del usuario, conectándose completamente con el backend.
+El módulo debe permitir llevar un control claro de los peces perdidos durante el ciclo productivo, visualizar la evolución de la mortalidad y registrar los datos de manera confiable.
 
-La implementación debe incluir las nuevas vistas, listados, tarjetas, filtros, formularios, historial, detalles y visualización de parámetros, según las funcionalidades reales disponibles en backend.
+## Restricciones obligatorias
 
-**No debe existir absolutamente ningún dato hardcodeado. Todo lo mostrado debe obtenerse de los endpoints reales y de la base de datos.**
+- Trabajar exclusivamente en el proyecto Frontend.
+- No modificar ningún archivo del backend.
+- Revisar el backend para conocer los endpoints, DTOs, validaciones y reglas de negocio existentes.
+- Revisar la base de datos para identificar las tablas, campos, relaciones y restricciones reales de mortalidad.
+- No inventar endpoints, campos, datos ni reglas de negocio.
+- No utilizar información hardcodeada.
+- Toda la información debe obtenerse y guardarse a través del backend.
+- Mantener la arquitectura, tecnologías, librerías y convenciones actuales.
+- No romper funcionalidades existentes.
+- Implementar directamente la funcionalidad.
 
 ---
 
 ## 1. Análisis previo
 
-Antes de implementar:
+Antes de realizar modificaciones:
 
-- Analiza la estructura actual del frontend.
-- Revisa la pantalla Base de Datos.
-- Analiza cómo están implementadas las secciones de ciclos productivos, estanques e inventario.
-- Revisa sus componentes visuales, navegación, formularios y manejo de estado.
-- Inspecciona la arquitectura de conexión con backend.
-- Revisa los servicios, repositorios, modelos y DTOs actuales.
-- Analiza los endpoints reales del módulo Calidad del Agua implementados en backend.
-- Identifica las funcionalidades existentes que pueden reutilizarse.
-- Revisa cómo se selecciona la granja y cómo se gestiona la autenticación.
+1. Revisar la estructura del frontend.
+2. Identificar el módulo de base de datos y su navegación.
+3. Revisar los módulos existentes de:
+   - Ciclos productivos.
+   - Cosecha.
+   - Estanques.
+   - Inventario.
+   - Calidad del agua.
+4. Revisar el backend para identificar los endpoints de mortalidad.
+5. Analizar los DTOs de entrada y salida.
+6. Revisar la base de datos y localizar la tabla de mortalidad.
+7. Identificar los campos y relaciones reales.
+8. Revisar cómo se manejan las solicitudes HTTP, autenticación, formularios, modales y estados de la interfaz.
 
-La nueva sección debe integrarse siguiendo la arquitectura existente, sin crear estructuras innecesarias ni duplicar componentes.
+Implementar la funcionalidad utilizando los mecanismos existentes del proyecto.
 
----
-
-## 2. Nueva sección dentro de Base de Datos
-
-Agrega **Calidad del Agua** como una sección independiente dentro de Base de Datos, al mismo nivel que:
-
-- Ciclos productivos.
-- Estanques.
-- Inventario.
-- Calidad del Agua.
-
-La nueva sección debe:
-
-- Integrarse correctamente en la navegación existente.
-- Mantener el diseño original de PisciData.
-- Utilizar los mismos patrones visuales de las otras secciones.
-- Adaptarse correctamente a los tamaños de pantalla.
-- Permitir acceder a sus registros y formularios.
-- Mostrar información real de la granja seleccionada.
-
-No reemplaces las secciones existentes ni alteres sus funcionalidades.
+Si algún recurso necesario no existe en el backend, documentar la limitación sin modificar el backend ni inventar endpoints.
 
 ---
 
-## 3. Pantalla principal de Calidad del Agua
+## 2. Crear el sector de Mortalidad
 
-Implementa una pantalla clara, moderna y profesional que permita visualizar los registros de calidad del agua.
+Agregar una nueva sección denominada **Mortalidad** dentro del módulo de base de datos de PisciData.
 
-Incluye, según la información disponible en backend:
+La pantalla debe integrarse visualmente con los sectores existentes.
 
-- Título y descripción de la sección.
-- Selector de granja, si corresponde a la navegación actual.
-- Resumen general.
-- Listado de mediciones.
-- Identificación del estanque asociado.
-- Fecha y hora de medición.
-- Parámetros registrados.
-- Estado de los parámetros.
-- Indicadores de valores fuera de rango.
-- Botón para registrar una nueva medición.
-- Acceso a detalles e historial.
+Debe permitir:
 
-Los datos deben organizarse de manera que sea sencillo comparar mediciones y detectar problemas.
+1. Seleccionar el ciclo productivo.
+2. Consultar los datos del ciclo seleccionado.
+3. Visualizar el resumen de mortalidad.
+4. Consultar el historial de registros.
+5. Registrar nuevos eventos de mortalidad.
+
+La interfaz debe ser clara, organizada y fácil de utilizar.
 
 ---
 
-## 4. Tarjetas de mediciones
+## 3. Selección del ciclo productivo
 
-Implementa tarjetas o un formato de listado apropiado para cada registro.
+Al ingresar a Mortalidad, cargar los ciclos disponibles desde el backend.
 
-Cada tarjeta debe mostrar, según los datos reales disponibles:
+Permitir que el usuario seleccione el ciclo sobre el que desea consultar o registrar mortalidad.
+
+Mostrar información que permita identificarlo, como:
 
 - Estanque.
-- Código o nombre del estanque.
-- Fecha y hora de medición.
-- Temperatura.
-- pH.
-- Oxígeno disuelto.
-- Transparencia.
-- Otros parámetros disponibles.
-- Estado de los parámetros.
-- Observaciones, si existen.
+- Especie.
+- Fecha de inicio.
+- Estado del ciclo.
+- Cantidad de peces disponibles.
+- Otros datos relevantes que proporcione el backend.
 
-Las tarjetas deben permitir identificar rápidamente si una medición presenta valores que requieren atención.
+Implementar el selector utilizando componentes consistentes con el diseño actual de PisciData.
 
-Utiliza indicadores visuales consistentes para los estados:
+### Comportamiento
 
-- Dentro del rango.
-- Por debajo del rango.
-- Por encima del rango.
-- Sin referencia disponible.
-
-Los estados deben provenir de la lógica de backend. No implementes rangos inventados ni evaluaciones basadas en valores estáticos.
+- Obtener ciclos reales desde el backend.
+- Mostrar carga mientras se realiza la consulta.
+- Mostrar un estado vacío cuando no existan ciclos disponibles.
+- Mostrar errores de consulta.
+- Permitir cambiar el ciclo seleccionado.
+- Actualizar toda la pantalla al cambiar de ciclo.
+- No mezclar registros de diferentes ciclos.
+- No permitir registrar mortalidad sin seleccionar un ciclo.
 
 ---
 
-## 5. Formulario de registro de calidad del agua
+## 4. Información del ciclo seleccionado
 
-Implementa un formulario específico para registrar mediciones de calidad del agua.
+Una vez seleccionado el ciclo productivo, mostrar un resumen con sus datos.
 
-Debe abrirse al presionar el botón **Nueva medición** o **Registrar calidad del agua** dentro de esta sección.
+Mostrar, si el backend los proporciona:
 
-El formulario debe contener exclusivamente los campos correspondientes al modelo y endpoints reales del backend.
+- Nombre o código del estanque.
+- Especie.
+- Fecha de inicio.
+- Estado del ciclo.
+- Cantidad inicial de peces.
+- Cantidad actual de peces.
+- Peso promedio.
+- Edad del ciclo.
+- Otros datos útiles para contextualizar los registros de mortalidad.
 
-Contempla, según corresponda:
+Mantener la información compacta, organizada y fácil de interpretar.
 
-- Selección del estanque.
-- Fecha y hora de medición.
-- Temperatura.
-- pH.
-- Oxígeno disuelto.
-- Transparencia.
-- Otros parámetros contemplados en la base de datos.
+---
+
+## 5. Indicadores y resumen de mortalidad
+
+Mostrar tarjetas o indicadores resumen de la mortalidad del ciclo seleccionado.
+
+Utilizar exclusivamente información proporcionada por el backend.
+
+Cuando estén disponibles, mostrar:
+
+- Total acumulado de peces muertos.
+- Número de eventos de mortalidad.
+- Porcentaje de mortalidad acumulada.
+- Fecha del último evento.
+- Cantidad actual de peces disponibles.
+- Información del último registro.
+- Otros indicadores existentes.
+
+### Consideraciones
+
+- Utilizar los cálculos del backend cuando estén disponibles.
+- No realizar cálculos que contradigan las reglas del backend.
+- No descontar mortalidad dos veces.
+- No modificar cantidades del ciclo directamente desde el frontend.
+- Mostrar los indicadores con etiquetas y unidades claras.
+
+El porcentaje de mortalidad debe mostrarse de manera comprensible y no debe generar errores cuando no existan registros.
+
+---
+
+## 6. Historial de mortalidad
+
+Implementar una sección que permita visualizar todos los registros de mortalidad del ciclo seleccionado.
+
+Utilizar una lista, tarjetas o tabla según el diseño actual y las características del dispositivo.
+
+Mostrar los campos reales disponibles, por ejemplo:
+
+- Fecha del evento.
+- Cantidad de peces muertos.
+- Causa, si existe.
 - Observaciones.
+- Peso, si existe.
+- Otros datos registrados.
 
-### Selección del estanque
+### Comportamiento
 
-- Cargar los estanques disponibles desde backend.
-- Mostrar el nombre y código del estanque, si existen.
-- Permitir seleccionar únicamente estanques accesibles para el usuario.
-- No utilizar opciones hardcodeadas.
-- Validar que se haya seleccionado un estanque cuando sea obligatorio.
+- Consultar los registros reales del backend.
+- Mostrar exclusivamente los registros del ciclo seleccionado.
+- Actualizar la lista cuando se cambie de ciclo.
+- Ordenar los registros según el criterio definido por el backend.
+- Mostrar un estado vacío cuando no existan registros.
+- Mostrar un indicador de carga.
+- Manejar errores.
+- Utilizar paginación si el backend la soporta y resulta necesaria.
 
-### Campos de medición
+La información debe ser fácil de consultar, especialmente en dispositivos móviles.
 
-- Utilizar campos adecuados para valores numéricos.
-- Mostrar las unidades correspondientes cuando estén disponibles.
-- Evitar permitir caracteres inválidos.
+---
+
+## 7. Formulario para registrar mortalidad
+
+Implementar un formulario funcional para registrar un nuevo evento de mortalidad.
+
+El formulario debe utilizar los campos reales de la tabla de mortalidad y el DTO que recibe el backend.
+
+### Campos
+
+Revisar la base de datos y determinar exactamente qué campos deben registrarse.
+
+Incluir todos los campos obligatorios y los campos opcionales relevantes.
+
+Dependiendo de la estructura real, podrían existir campos como:
+
+- Fecha de mortalidad.
+- Cantidad de peces muertos.
+- Causa.
+- Observaciones.
+- Otros campos definidos en el modelo.
+
+No asumir que todos estos campos existen.
+
+### Reglas del formulario
+
+- Asociar automáticamente el registro al ciclo productivo seleccionado.
+- No pedir información que ya se conoce del ciclo y que el backend obtiene mediante su identificador.
+- Respetar tipos de datos y restricciones.
 - Validar los campos obligatorios.
-- Mostrar mensajes de error comprensibles.
-- Mantener los valores ingresados si ocurre un error de registro.
+- Validar las cantidades.
+- Validar las fechas.
+- Mostrar mensajes claros de validación.
+- Permitir cancelar.
+- Permitir guardar.
+- Evitar múltiples envíos accidentales.
 
-### Registro
+El formulario debe ser intuitivo, visualmente consistente y responsive.
+
+---
+
+## 8. Envío al backend y registro
+
+Conectar el formulario con el endpoint real de registro de mortalidad.
 
 Al guardar:
 
-1. Validar el formulario.
-2. Enviar la información al endpoint real.
-3. Mostrar indicador de carga.
-4. Evitar envíos duplicados.
-5. Procesar correctamente la respuesta del backend.
-6. Mostrar mensaje de éxito si se guardó correctamente.
-7. Cerrar el formulario cuando corresponda.
-8. Actualizar la lista de mediciones.
-9. Actualizar los resúmenes y estados asociados.
+1. Validar los campos.
+2. Preparar el DTO correcto.
+3. Asociar el identificador del ciclo seleccionado.
+4. Enviar los datos con los nombres y tipos esperados.
+5. Utilizar la autenticación actual.
+6. Mostrar un estado de envío.
+7. Evitar envíos duplicados.
+8. Procesar correctamente la respuesta del backend.
+9. Confirmar el registro únicamente cuando la operación sea exitosa.
+10. Mostrar errores de validación o persistencia de manera clara.
 
-Si el backend devuelve un error, mostrarlo de manera comprensible y no simular que la medición fue registrada.
-
----
-
-## 6. Detalles e historial de mediciones
-
-Implementa una vista de detalle o historial para consultar información completa de calidad del agua.
-
-Permite visualizar:
-
-- Información del estanque.
-- Información de la granja.
-- Fecha de medición.
-- Todos los parámetros registrados.
-- Valores de referencia disponibles.
-- Estado de cada parámetro.
-- Observaciones.
-- Mediciones anteriores, cuando corresponda.
-
-Si backend proporciona datos históricos para gráficos, implementa visualizaciones apropiadas para analizar la evolución de los parámetros a lo largo del tiempo.
-
-Los gráficos deben construirse utilizando registros reales y fechas reales.
-
-No generes series de datos ficticias ni inventes tendencias.
+No simular registros exitosos.
 
 ---
 
-## 7. Filtros y navegación
+## 9. Actualización después de registrar
 
-Implementa filtros que funcionen con datos reales, según las capacidades de backend:
+Cuando el backend confirme el registro:
 
-- Por granja.
-- Por estanque.
-- Por fecha o rango de fechas.
-- Por parámetros que requieran atención.
-- Por estado de medición, si corresponde.
+- Cerrar el formulario o modal.
+- Actualizar el historial de mortalidad.
+- Actualizar el total acumulado.
+- Actualizar el número de eventos.
+- Actualizar el porcentaje de mortalidad, si está disponible.
+- Actualizar la cantidad de peces restantes, si el backend proporciona el dato.
+- Mantener seleccionado el ciclo actual.
+- Evitar que el registro aparezca duplicado.
+- Refrescar la información sin tener que abandonar la pantalla.
 
-Permite que los filtros puedan combinarse coherentemente.
-
-Al cambiar la granja seleccionada, actualiza correctamente los registros y evita mostrar información de la granja anterior.
-
----
-
-## 8. Referencias y rangos de parámetros
-
-Conecta la interfaz con los datos de referencia proporcionados por backend.
-
-Cuando existan rangos recomendados:
-
-- Mostrar el rango correspondiente.
-- Mostrar el valor medido.
-- Mostrar el estado de evaluación.
-- Permitir identificar si el parámetro se encuentra por debajo, dentro o por encima del rango.
-
-Cuando no exista referencia:
-
-- No inventar valores.
-- Mostrar claramente que no existe referencia disponible.
-- Evitar clasificar arbitrariamente el parámetro.
-
-Toda la evaluación debe ser coherente con las reglas implementadas en backend.
+Utilizar la estrategia de actualización de datos que ya esté implementada en el frontend.
 
 ---
 
-## 9. Edición y eliminación
+## 10. Validaciones y manejo de errores
 
-Si backend permite editar o eliminar mediciones, implementa las acciones correspondientes.
+Implementar validaciones basadas en las reglas reales del backend.
 
-- Mostrar botones o menús de acción apropiados.
-- Utilizar formularios de edición.
-- Cargar los valores actuales desde backend.
-- Validar los datos.
-- Enviar cambios mediante los endpoints correspondientes.
-- Solicitar confirmación cuando sea necesario.
-- Actualizar las listas y detalles después de una operación exitosa.
+Considerar:
 
-Si backend no permite editar o eliminar determinados registros, no habilites acciones que no estén soportadas.
+- Ciclo productivo seleccionado.
+- Campos obligatorios.
+- Cantidad de peces muertos válida.
+- Cantidad no superior a los peces disponibles, si corresponde.
+- Fecha válida.
+- Formatos permitidos.
+- Restricciones de texto.
+- Errores de autenticación.
+- Errores de conexión.
+- Errores de validación del backend.
+- Errores inesperados.
+
+Cuando el backend rechace un registro, mostrar el motivo y permitir corregirlo.
+
+No ocultar los errores ni mostrar mensajes de éxito falsos.
 
 ---
 
-## 10. Estados de la interfaz
+## 11. Estados de interfaz
 
-Implementa todos los estados necesarios.
+Implementar correctamente los estados de la pantalla.
 
-### Cargando
+### Carga
 
-Mostrar indicadores visuales mientras se obtienen las mediciones.
+Mostrar indicadores mientras se cargan:
 
-### Sin registros
+- Ciclos productivos.
+- Información del ciclo.
+- Historial de mortalidad.
+- Resumen.
+- Registro de un evento.
 
-Mostrar un estado vacío profesional que indique que aún no existen mediciones de calidad del agua.
+### Estado vacío
 
-Incluir un botón para registrar la primera medición, si corresponde.
+Mostrar mensajes claros cuando:
+
+- No existan ciclos disponibles.
+- El ciclo no tenga mortalidad registrada.
+- No haya información disponible para determinados indicadores.
+
+El usuario debe comprender qué significa el estado vacío.
 
 ### Error
 
-Mostrar mensajes comprensibles cuando falle la comunicación con backend.
+Mostrar mensajes apropiados cuando:
 
-Permitir reintentar.
+- Falle la consulta de ciclos.
+- Falle la consulta del historial.
+- Falle el resumen.
+- Falle el registro.
+- Exista un error de conexión o validación.
 
-### Registro y edición
+### Éxito
 
-Mostrar indicadores de carga y evitar operaciones duplicadas.
-
-### Datos actualizados
-
-Reflejar inmediatamente las operaciones exitosas utilizando los datos reales del backend.
-
----
-
-## 11. Diseño visual y consistencia
-
-Mantén el estilo original de PisciData y la consistencia con las secciones existentes de Base de Datos.
-
-Mejora:
-
-- Distribución de tarjetas.
-- Espaciado.
-- Tipografía.
-- Iconos.
-- Botones.
-- Formularios.
-- Filtros.
-- Indicadores de estado.
-- Modales.
-- Gráficos, si existen.
-- Jerarquía visual.
-
-La pantalla debe ser profesional, limpia, intuitiva y fácil de utilizar.
-
-Evita saturarla con gráficos, colores o elementos decorativos innecesarios.
+Confirmar claramente cuando un registro se haya guardado correctamente.
 
 ---
 
-## 12. Integración con backend
+## 12. Diseño visual y responsive
 
-Utiliza exclusivamente los endpoints, DTOs y modelos reales implementados en backend.
+Mantener la identidad visual de PisciData.
 
-- Respeta los nombres de campos.
-- Respeta los tipos de datos.
-- Respeta los formatos de fechas.
-- Utiliza correctamente los tokens de autenticación.
-- Maneja errores HTTP.
-- No inventes endpoints.
-- No inventes parámetros.
-- No dupliques lógica de negocio.
-- No calcules estados de calidad del agua mediante rangos hardcodeados.
-- No utilices datos de demostración.
-- No sustituyas respuestas reales por valores ficticios.
+La pantalla debe adaptarse correctamente a:
 
-Toda la información debe provenir de backend.
+- Celulares pequeños.
+- Celulares estándar.
+- Celulares grandes.
+- Tablets.
+- Escritorio, si está soportado.
 
----
+Evitar:
 
-## 13. Pruebas y verificación
+- Desbordamientos horizontales.
+- Tablas ilegibles en móviles.
+- Tarjetas excesivamente grandes.
+- Formularios cortados.
+- Botones difíciles de presionar.
+- Modales que no puedan desplazarse.
+- Campos tapados por el teclado.
+- Espacios innecesarios.
 
-Verifica:
-
-- Acceso a la nueva sección.
-- Navegación dentro de Base de Datos.
-- Consulta de mediciones.
-- Selección de granja.
-- Selección de estanque.
-- Registro de mediciones.
-- Validación de campos.
-- Visualización de valores y referencias.
-- Estados de parámetros.
-- Historial.
-- Filtros.
-- Edición y eliminación, si corresponden.
-- Estados vacíos.
-- Estados de carga.
-- Errores de API.
-- Actualización de datos después de operaciones.
-- Autenticación.
-- Ausencia de hardcoding.
-- Correcta integración con todos los endpoints disponibles.
+Priorizar una organización visual clara mediante tarjetas resumen, historial ordenado y un formulario cómodo.
 
 ---
 
-## 14. Resultado esperado
+## 13. Integración con PisciData
 
-La pantalla Base de Datos debe incluir una nueva sección funcional de Calidad del Agua, integrada con el resto de los módulos.
+- Integrar el sector con la navegación actual.
+- Mantener consistencia con los demás módulos de base de datos.
+- Reutilizar componentes existentes.
+- Reutilizar el sistema de autenticación y conexión al backend.
+- Mantener los estilos y la identidad visual.
+- No modificar módulos que no sean necesarios para la integración.
+- No duplicar código o componentes existentes.
 
-El usuario debe poder consultar las mediciones de sus estanques, registrar nuevos datos, revisar su historial y reconocer los parámetros que requieren atención.
+---
 
-Implementa directamente todos los cambios en el proyecto.
+## 14. Criterios de finalización
 
-Al finalizar, informa:
+La implementación se considerará terminada cuando:
 
-- Nuevas pantallas y componentes creados.
-- Modificaciones realizadas en Base de Datos.
-- Formularios implementados.
-- Endpoints conectados.
-- Funcionalidades implementadas.
+- El sector Mortalidad esté integrado en la aplicación.
+- Se carguen ciclos productivos reales.
+- Se pueda seleccionar un ciclo.
+- Se muestre correctamente la información del ciclo.
+- Se visualice el historial de mortalidad.
+- Se muestren los indicadores correspondientes.
+- Se pueda registrar un evento de mortalidad.
+- El formulario utilice los campos reales de la base de datos.
+- Los datos se envíen correctamente al backend.
+- El registro se guarde realmente.
+- La pantalla se actualice después del registro.
+- Los errores y estados vacíos estén correctamente manejados.
+- La interfaz sea responsive.
+- No se haya modificado ningún archivo del backend.
+- No se utilicen datos ficticios ni hardcodeados.
+
+## Entrega final
+
+Al finalizar, proporcionar un resumen indicando:
+
+- Archivos modificados y creados.
+- Componentes implementados.
+- Endpoints utilizados.
+- DTOs utilizados.
+- Campos del formulario.
+- Funcionalidades completadas.
 - Pruebas realizadas.
-- Funcionalidades pendientes, si las hubiera.
+- Problemas encontrados o recursos faltantes del backend.
 
-**Prioridad: integración real con backend, visualización correcta de mediciones, registro funcional, referencias dinámicas y ausencia absoluta de datos hardcodeados.**
+Implementar directamente la funcionalidad en el frontend.
