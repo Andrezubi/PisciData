@@ -86,7 +86,9 @@ namespace PisciDataBackend.Application.Services
             int id, AdjustStockDto dto, int userId)
         {
             var errors = new List<string>();
-            if (!dto.NewQuantity.HasValue && !dto.Delta.HasValue)
+            var hasNewQuantity = dto.NewQuantity.HasValue;
+            var hasDelta = dto.Delta.HasValue;
+            if (!hasNewQuantity && !hasDelta)
             {
                 errors.Add("Debe especificar NewQuantity o Delta.");
                 return (null, errors);
@@ -96,7 +98,10 @@ namespace PisciDataBackend.Application.Services
             if (supply == null)
                 return (null, errors);
 
-            var targetQty = dto.NewQuantity ?? (supply.Quantity + dto.Delta!.Value);
+            var delta = dto.Delta ?? 0m;
+            var targetQty = hasDelta && delta != 0m
+                ? supply.Quantity + delta
+                : dto.NewQuantity ?? supply.Quantity + delta;
             if (targetQty < 0)
             {
                 errors.Add("La cantidad en inventario no puede ser negativa.");

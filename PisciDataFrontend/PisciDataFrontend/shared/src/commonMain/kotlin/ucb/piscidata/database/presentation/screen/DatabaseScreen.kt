@@ -120,6 +120,21 @@ fun DatabaseScreen(
                                     color = Color(0xFF6B818B)
                                 )
                             }
+                            if (state.tab == DbTab.INVENTARIO) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                IconButton(
+                                    onClick = { viewModel.emitEvent(DatabaseEvent.RefreshInventory) },
+                                    enabled = !state.isLoading,
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Text(
+                                        text = if (state.isLoading) "…" else "↻",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (state.isLoading) Color(0xFF91A5AD) else Color(0xFF1577C8)
+                                    )
+                                }
+                            }
                             if (state.tab != DbTab.ALIMENTACION && state.tab != DbTab.BIOMETRIA && state.tab != DbTab.CALIDAD_AGUA && state.tab != DbTab.COSECHA && state.tab != DbTab.MORTALIDAD) {
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Button(

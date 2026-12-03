@@ -37,12 +37,16 @@ class DatabaseViewModel(
     fun emitEvent(event: DatabaseEvent) {
         when (event) {
             DatabaseEvent.LoadData -> loadData()
+            DatabaseEvent.RefreshInventory -> refreshInventory()
             DatabaseEvent.ClickNuevo -> handleClickNuevo()
             is DatabaseEvent.ChangeFarm -> {
                 _state.update { it.copy(selectedFarmId = event.farmId) }
                 loadCiclosForFarm(event.farmId)
             }
-            is DatabaseEvent.ChangeTab -> _state.update { it.copy(tab = event.tab, searchQuery = "") }
+            is DatabaseEvent.ChangeTab -> {
+                _state.update { it.copy(tab = event.tab, searchQuery = "") }
+                if (event.tab == DbTab.INVENTARIO) refreshInventory()
+            }
             is DatabaseEvent.ChangeView -> _state.update { it.copy(view = event.view) }
             is DatabaseEvent.Search -> _state.update { it.copy(searchQuery = event.query) }
             is DatabaseEvent.FilterInventory -> _state.update { it.copy(inventoryFilter = event.category) }
@@ -90,6 +94,15 @@ class DatabaseViewModel(
             getSpeciesUseCase().onSuccess { species ->
                 _state.update { it.copy(speciesList = species) }
             }
+        }
+    }
+
+    private fun refreshInventory() {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
+            getInventoryUseCase()
+                .onSuccess { inv -> _state.update { it.copy(inventory = inv, isLoading = false) } }
+                .onFailure { _state.update { it.copy(isLoading = false) } }
         }
     }
 

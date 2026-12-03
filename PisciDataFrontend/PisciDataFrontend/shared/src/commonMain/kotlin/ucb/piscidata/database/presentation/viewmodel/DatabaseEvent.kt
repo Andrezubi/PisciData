@@ -5,6 +5,7 @@ import ucb.piscidata.database.domain.model.InvCategory
 
 sealed interface DatabaseEvent {
     object LoadData : DatabaseEvent
+    object RefreshInventory : DatabaseEvent
     object ClickNuevo : DatabaseEvent
     data class ChangeFarm(val farmId: Int) : DatabaseEvent
     data class ChangeTab(val tab: DbTab) : DatabaseEvent

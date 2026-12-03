@@ -96,12 +96,12 @@ public class FeedTools
     }
 
     [McpServerTool]
-    [Description("Actualiza el stock (en kg) de un alimento existente, ya sea estableciendo una nueva cantidad exacta (newQuantity) o sumando/restando una variación (delta, positivo para aumentar o negativo para disminuir).")]
+    [Description("Actualiza el stock (en kg) de un alimento existente. Debe especificarse exactamente una opción: newQuantity para establecer el stock exacto, o delta para sumar/restar una variación (positivo para aumentar, negativo para disminuir). Nunca envíes ambas opciones.")]
     public async Task<string> AdjustFeedStock(
+        RequestContext<CallToolRequestParams> context,
         [Description("ID numérico del alimento")] int id,
-        [Description("Nueva cantidad exacta de stock en kg (opcional si se usa delta)")] decimal? newQuantity,
-        [Description("Variación de stock en kg: positivo para aumentar, negativo para disminuir (opcional si se usa newQuantity)")] decimal? delta,
-        RequestContext<CallToolRequestParams> context)
+        [Description("Nueva cantidad exacta de stock en kg; no la envíes si usas delta")] decimal? newQuantity = null,
+        [Description("Variación de stock en kg: positivo para aumentar, negativo para disminuir; no lo envíes si usas newQuantity")] decimal? delta = null)
     {
         var authorization = GetAuthorization(context);
 

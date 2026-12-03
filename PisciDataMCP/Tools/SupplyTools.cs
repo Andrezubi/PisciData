@@ -92,12 +92,12 @@ public class SupplyTools
     }
 
     [McpServerTool]
-    [Description("Actualiza la cantidad en inventario de un suministro/insumo existente, ya sea estableciendo una nueva cantidad exacta (newQuantity) o sumando/restando una variación (delta, positivo para aumentar o negativo para disminuir).")]
+    [Description("Actualiza la cantidad en inventario de un suministro/insumo existente. Debe especificarse exactamente una opción: newQuantity para establecer la cantidad exacta, o delta para sumar/restar una variación (positivo para aumentar, negativo para disminuir). Nunca envíes ambas opciones.")]
     public async Task<string> AdjustSupplyStock(
+        RequestContext<CallToolRequestParams> context,
         [Description("ID numérico del suministro")] int id,
-        [Description("Nueva cantidad exacta en inventario (opcional si se usa delta)")] decimal? newQuantity,
-        [Description("Variación de cantidad: positivo para aumentar, negativo para disminuir (opcional si se usa newQuantity)")] decimal? delta,
-        RequestContext<CallToolRequestParams> context)
+        [Description("Nueva cantidad exacta en inventario; no la envíes si usas delta")] decimal? newQuantity = null,
+        [Description("Variación de cantidad: positivo para aumentar, negativo para disminuir; no lo envíes si usas newQuantity")] decimal? delta = null)
     {
         var authorization = GetAuthorization(context);
 
