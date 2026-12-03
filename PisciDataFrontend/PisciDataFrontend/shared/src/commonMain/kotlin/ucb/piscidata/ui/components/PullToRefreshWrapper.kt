@@ -1,15 +1,17 @@
 package ucb.piscidata.ui.components
 
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun PullToRefreshWrapper(
@@ -34,7 +36,7 @@ fun PullToRefreshWrapper(
                     },
                     onVerticalDrag = { _, dragAmount ->
                         if (dragAmount > 0) {
-                            pullDistance += dragAmount
+                            pullDistance = (pullDistance + dragAmount).coerceAtMost(250f)
                         } else {
                             pullDistance = (pullDistance + dragAmount).coerceAtLeast(0f)
                         }
@@ -43,11 +45,33 @@ fun PullToRefreshWrapper(
             }
     ) {
         content()
-        if (isRefreshing || pullDistance > 30f) {
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
-                color = Color(0xFF1577C8)
-            )
+
+        if (isRefreshing || pullDistance > 25f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .shadow(4.dp, CircleShape),
+                    shape = CircleShape,
+                    color = Color.White
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color(0xFF1577C8),
+                            strokeWidth = 2.5.dp
+                        )
+                    }
+                }
+            }
         }
     }
 }
