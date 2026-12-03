@@ -10,7 +10,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -28,13 +30,17 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.database.presentation.screen.alimentacion.AlimentacionTab
+import ucb.piscidata.database.presentation.screen.biometria.BiometriaTab
 import ucb.piscidata.database.presentation.screen.ciclos.CicloFormScreen
 import ucb.piscidata.database.presentation.screen.ciclos.CiclosTab
+import ucb.piscidata.database.presentation.screen.cosecha.CosechaTab
 import ucb.piscidata.database.presentation.screen.estanques.EstanquesTab
 import ucb.piscidata.database.presentation.screen.estanques.PondFormScreen
 import ucb.piscidata.database.presentation.screen.inventario.FeedFormScreen
 import ucb.piscidata.database.presentation.screen.inventario.InventarioTab
 import ucb.piscidata.database.presentation.screen.inventario.SupplyFormScreen
+import ucb.piscidata.database.presentation.screen.mortalidad.MortalidadTab
+import ucb.piscidata.database.presentation.screen.waterquality.WaterQualityTab
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
 import ucb.piscidata.database.presentation.viewmodel.DbTab
@@ -109,6 +115,10 @@ fun DatabaseScreen(
                             DbTab.ESTANQUES -> "${state.ponds.size} estanques"
                             DbTab.INVENTARIO -> "${state.inventory.size} ítems en stock"
                             DbTab.ALIMENTACION -> "Control de raciones"
+                            DbTab.BIOMETRIA -> "Muestreos y crecimiento"
+                            DbTab.CALIDAD_AGUA -> "Parámetros físico-químicos"
+                            DbTab.COSECHA -> "Registro de cosechas"
+                            DbTab.MORTALIDAD -> "Control de mortalidad"
                         },
                         trailingActions = {
                             val activeSearch = showSearch || state.searchQuery.isNotBlank()
@@ -198,7 +208,7 @@ fun DatabaseScreen(
                                 }
                             }
 
-                            // Selector segmentado de 4 columnas iguales (0 texto cortado)
+                            // Selector segmentado deslizable horizontalmente (8 módulos operativos, 0 texto cortado)
                             Surface(
                                 color = Color(0xFFF1F5F9),
                                 shape = RoundedCornerShape(12.dp),
@@ -207,14 +217,19 @@ fun DatabaseScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
                                         .padding(3.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     listOf(
                                         DbTab.CICLOS to "Ciclos",
                                         DbTab.ESTANQUES to "Estanques",
                                         DbTab.INVENTARIO to "Inventario",
-                                        DbTab.ALIMENTACION to "Alimento"
+                                        DbTab.ALIMENTACION to "Alimento",
+                                        DbTab.BIOMETRIA to "Biometría",
+                                        DbTab.CALIDAD_AGUA to "Agua",
+                                        DbTab.COSECHA to "Cosecha",
+                                        DbTab.MORTALIDAD to "Mortalidad"
                                     ).forEach { (tab, label) ->
                                         val selected = state.tab == tab
                                         val pillBg by animateColorAsState(
@@ -224,7 +239,6 @@ fun DatabaseScreen(
                                         )
                                         Surface(
                                             modifier = Modifier
-                                                .weight(1f)
                                                 .clip(RoundedCornerShape(9.dp))
                                                 .clickable { viewModel.emitEvent(DatabaseEvent.ChangeTab(tab)) },
                                             color = pillBg,
@@ -232,7 +246,7 @@ fun DatabaseScreen(
                                             shadowElevation = if (selected) 1.dp else 0.dp
                                         ) {
                                             Box(
-                                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 13.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
@@ -241,7 +255,7 @@ fun DatabaseScreen(
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                                     color = if (selected) Color(0xFF0B2B3B) else Color(0xFF64748B),
                                                     maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    softWrap = false
                                                 )
                                             }
                                         }
@@ -266,12 +280,16 @@ fun DatabaseScreen(
                             DbTab.ESTANQUES -> EstanquesTab(state)
                             DbTab.INVENTARIO -> InventarioTab(state, viewModel)
                             DbTab.ALIMENTACION -> AlimentacionTab(state, viewModel)
+                            DbTab.BIOMETRIA -> BiometriaTab(state, viewModel)
+                            DbTab.CALIDAD_AGUA -> WaterQualityTab(state, viewModel)
+                            DbTab.COSECHA -> CosechaTab(state, viewModel)
+                            DbTab.MORTALIDAD -> MortalidadTab(state, viewModel)
                         }
                     }
                 }
 
                 // FAB ergonómico inferior derecho al alcance del pulgar
-                if (state.tab != DbTab.ALIMENTACION) {
+                if (state.tab == DbTab.CICLOS || state.tab == DbTab.ESTANQUES || state.tab == DbTab.INVENTARIO) {
                     ExtendedFloatingActionButton(
                         onClick = { viewModel.emitEvent(DatabaseEvent.ClickNuevo) },
                         modifier = Modifier
@@ -291,7 +309,7 @@ fun DatabaseScreen(
                                     DbTab.CICLOS -> "Nuevo ciclo"
                                     DbTab.ESTANQUES -> "Estanque"
                                     DbTab.INVENTARIO -> "Agregar ítem"
-                                    DbTab.ALIMENTACION -> ""
+                                    else -> ""
                                 },
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
