@@ -14,10 +14,18 @@ namespace PisciDataBackend.Application.Services
             _taskRepository = taskRepository;
         }
 
+        // Bolivia local timezone offset (UTC-4) for daily operational task reset
+        private static readonly TimeSpan OperationalUtcOffset = TimeSpan.FromHours(-4);
+
         public async Task<IEnumerable<TaskDto>> GetAllAsync(int userId)
         {
-            var tasks = await _taskRepository.GetByOwnerAsync(userId);
-            return tasks.Select(MapToDto);
+            var tasks = (await _taskRepository.GetByOwnerAsync(userId)).ToList();
+            await ResetCompletedFromPreviousDaysAsync(tasks);
+            return tasks
+                .OrderBy(t => t.Completed)
+                .ThenBy(t => t.ScheduledDate ?? DateTime.MaxValue)
+                .ThenByDescending(t => t.CreatedAt)
+                .Select(MapToDto);
         }
 
         public async Task<IEnumerable<TaskDto>?> GetByFarmAsync(int farmId, int userId)
@@ -25,8 +33,42 @@ namespace PisciDataBackend.Application.Services
             if (!await _taskRepository.FarmBelongsToOwnerAsync(farmId, userId))
                 return null;
 
-            var tasks = await _taskRepository.GetByFarmForOwnerAsync(farmId, userId);
-            return tasks.Select(MapToDto);
+            var tasks = (await _taskRepository.GetByFarmForOwnerAsync(farmId, userId)).ToList();
+            await ResetCompletedFromPreviousDaysAsync(tasks);
+            return tasks
+                .OrderBy(t => t.Completed)
+                .ThenBy(t => t.ScheduledDate ?? DateTime.MaxValue)
+                .ThenByDescending(t => t.CreatedAt)
+                .Select(MapToDto);
+        }
+
+        private async System.Threading.Tasks.Task ResetCompletedFromPreviousDaysAsync(List<TaskEntity> tasks)
+        {
+            var nowUtc = DateTime.UtcNow;
+            var todayLocal = (nowUtc + OperationalUtcOffset).Date;
+            var anyChanged = false;
+
+            foreach (var task in tasks)
+            {
+                if (!task.Completed)
+                    continue;
+
+                var completedUtc = task.CompletedDate ?? task.UpdatedAt ?? task.CreatedAt;
+                var completedLocalDate = (completedUtc + OperationalUtcOffset).Date;
+                if (completedLocalDate < todayLocal)
+                {
+                    task.Completed = false;
+                    task.CompletedDate = null;
+                    task.ScheduledDate = nowUtc;
+                    task.UpdatedAt = nowUtc;
+                    anyChanged = true;
+                }
+            }
+
+            if (anyChanged)
+            {
+                await _taskRepository.SaveChangesAsync();
+            }
         }
 
         public async Task<(TaskDto? Dto, List<string> Errors)> CreateAsync(CreateTaskDto dto, int userId)

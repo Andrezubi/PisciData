@@ -72,19 +72,26 @@ class DatabaseViewModel(
     private fun loadData() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
-            getFarmsUseCase().onSuccess { farms ->
-                _state.update { it.copy(farms = farms) }
-                val initialFarmId = farms.firstOrNull()?.id ?: 1
-                loadCiclosForFarm(initialFarmId)
-            }
-            getPondsUseCase().onSuccess { ponds ->
-                _state.update { it.copy(ponds = ponds) }
-            }
-            getInventoryUseCase().onSuccess { inv ->
-                _state.update { it.copy(inventory = inv, isLoading = false) }
-            }
-            getSpeciesUseCase().onSuccess { species ->
-                _state.update { it.copy(speciesList = species) }
+            try {
+                getFarmsUseCase().onSuccess { farms ->
+                    _state.update { it.copy(farms = farms) }
+                    val targetFarmId = _state.value.selectedFarmId
+                        .takeIf { id -> farms.any { it.id == id } }
+                        ?: farms.firstOrNull()?.id
+                        ?: 1
+                    loadCiclosForFarm(targetFarmId)
+                }
+                getPondsUseCase().onSuccess { ponds ->
+                    _state.update { it.copy(ponds = ponds) }
+                }
+                getInventoryUseCase().onSuccess { inv ->
+                    _state.update { it.copy(inventory = inv) }
+                }
+                getSpeciesUseCase().onSuccess { species ->
+                    _state.update { it.copy(speciesList = species) }
+                }
+            } finally {
+                _state.update { it.copy(isLoading = false) }
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +44,7 @@ import ucb.piscidata.ui.components.FarmSelectorHeader
 import ucb.piscidata.ui.components.PlusIcon
 import ucb.piscidata.ui.components.SearchIcon
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatabaseScreen(
     viewModel: DatabaseViewModel = koinViewModel(),
@@ -52,6 +54,10 @@ fun DatabaseScreen(
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
     var showSearch by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.emitEvent(DatabaseEvent.LoadData)
+    }
 
     when (state.view) {
         is DbView.NuevoCiclo -> {
@@ -247,8 +253,10 @@ fun DatabaseScreen(
 
                     HorizontalDivider(thickness = 1.dp, color = Color(0xFFEDF2F7))
 
-                    // Contenido por pestaña
-                    Box(
+                    // Contenido por pestaña con deslizar hacia abajo para actualizar
+                    PullToRefreshBox(
+                        isRefreshing = state.isLoading,
+                        onRefresh = { viewModel.emitEvent(DatabaseEvent.LoadData) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

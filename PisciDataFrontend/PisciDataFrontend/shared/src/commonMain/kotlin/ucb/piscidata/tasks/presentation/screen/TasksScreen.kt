@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import ucb.piscidata.ui.components.FarmSelectorHeader
 import ucb.piscidata.ui.components.PlusIcon
 import ucb.piscidata.ui.components.RefreshIcon
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TasksScreen(
     viewModel: TaskViewModel = koinViewModel(),
@@ -43,6 +45,10 @@ fun TasksScreen(
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.emitEvent(TaskEvent.LoadTasks)
+    }
 
     val filtered = state.tasks.filter {
         when (state.filter) {
@@ -199,41 +205,46 @@ fun TasksScreen(
                 }
             }
 
-            if (state.isLoading && state.tasks.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = Color(0xFF1577C8))
-                }
-            } else if (filtered.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().weight(1f).padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+            PullToRefreshBox(
+                isRefreshing = state.isLoading,
+                onRefresh = { viewModel.emitEvent(TaskEvent.LoadTasks) },
+                modifier = Modifier.fillMaxSize().weight(1f)
+            ) {
+                if (state.isLoading && state.tasks.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "Todo despejado por aquí",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0B2B3B)
-                        )
-                        Text(
-                            text = "Toca «+ Nueva tarea» para programar una actividad.",
-                            fontSize = 12.sp,
-                            color = Color(0xFF64748B)
-                        )
+                        CircularProgressIndicator(color = Color(0xFF1577C8))
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().weight(1f),
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                } else if (filtered.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Todo despejado por aquí",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0B2B3B)
+                            )
+                            Text(
+                                text = "Toca «+ Nueva tarea» para programar una actividad.",
+                                fontSize = 12.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                     items(filtered, key = { it.id }) { task ->
                         val priorityColor = when (task.priority) {
                             TaskPriority.ALTA -> Color(0xFFDC2626)
@@ -373,6 +384,7 @@ fun TasksScreen(
                         }
                     }
                 }
+            }
             }
         }
 

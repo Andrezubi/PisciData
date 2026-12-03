@@ -62,5 +62,10 @@ namespace PisciDataBackend.Infraestructure.Repositories
             _dbSet.Update(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async System.Threading.Tasks.Task SaveChangesAsync()
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }
