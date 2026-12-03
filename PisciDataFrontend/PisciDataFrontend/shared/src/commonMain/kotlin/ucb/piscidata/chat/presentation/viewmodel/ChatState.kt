@@ -13,7 +13,11 @@ data class ChatState(
     val isTranscribing: Boolean = false,
     val recordSeconds: Int = 0,
     val isLoading: Boolean = false,
+    val isLoadingHistory: Boolean = false,
+    val isSending: Boolean = false,
+    val isCreatingConversation: Boolean = false,
     val errorMessage: String? = null,
+    val sendErrorMessage: String? = null,
     val showNewConversationDialog: Boolean = false,
     val newConversationTitleInput: String = ""
 )

@@ -26,6 +26,7 @@ fun AiMessageDto.toDomain(): ChatMessageModel {
         id = id?.toString() ?: "",
         sender = sender,
         text = content ?: "",
-        isConfirmCard = false
+        isConfirmCard = false,
+        rawTimestamp = messageDate
     )
 }
