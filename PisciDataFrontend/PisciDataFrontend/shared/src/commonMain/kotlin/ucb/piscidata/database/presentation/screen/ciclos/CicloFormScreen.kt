@@ -1,7 +1,6 @@
 package ucb.piscidata.database.presentation.screen.ciclos
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,13 +17,13 @@ import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CicloFormScreen(
     state: DatabaseState,
     viewModel: DatabaseViewModel,
     onCancel: () -> Unit
 ) {
-    // Select default pond (prefer available pond without active cycle)
     val availablePonds = remember(state.ponds) {
         val free = state.ponds.filter { it.cicloActivo == null }
         if (free.isNotEmpty()) free else state.ponds
@@ -113,74 +112,80 @@ fun CicloFormScreen(
                 Text("Información del Ciclo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2B3B))
 
                 // Pond Selector Dropdown
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = selectedPondName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Estanque asignado *") },
-                        trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { pondDropdownExpanded = true },
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    DropdownMenu(
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Estanque asignado *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B2B3B))
+                    ExposedDropdownMenuBox(
                         expanded = pondDropdownExpanded,
-                        onDismissRequest = { pondDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
+                        onExpandedChange = { pondDropdownExpanded = !pondDropdownExpanded }
                     ) {
-                        state.ponds.forEach { p ->
-                            val isFree = p.cicloActivo == null
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("${p.code} - ${p.nombre}", fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            if (isFree) "(Disponible)" else "(En uso)",
-                                            color = if (isFree) Color(0xFF19A974) else Color(0xFF6B818B),
-                                            fontSize = 11.sp
-                                        )
+                        OutlinedTextField(
+                            value = selectedPondName,
+                            onValueChange = {},
+                            readOnly = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = pondDropdownExpanded,
+                            onDismissRequest = { pondDropdownExpanded = false }
+                        ) {
+                            availablePonds.forEach { p ->
+                                val isFree = p.cicloActivo == null
+                                DropdownMenuItem(
+                                    text = {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("${p.code} - ${p.nombre}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                            Text(
+                                                if (isFree) "Disponible" else "En uso",
+                                                color = if (isFree) Color(0xFF19A974) else Color(0xFF6B818B),
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        selectedPondId = p.id
+                                        pondDropdownExpanded = false
                                     }
-                                },
-                                onClick = {
-                                    selectedPondId = p.id
-                                    pondDropdownExpanded = false
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
 
                 // Species Selector Dropdown
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = selectedSpeciesName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Especie cultivada *") },
-                        trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { speciesDropdownExpanded = true },
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    DropdownMenu(
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Especie cultivada *", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0B2B3B))
+                    ExposedDropdownMenuBox(
                         expanded = speciesDropdownExpanded,
-                        onDismissRequest = { speciesDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
+                        onExpandedChange = { speciesDropdownExpanded = !speciesDropdownExpanded }
                     ) {
-                        state.speciesList.forEach { s ->
-                            DropdownMenuItem(
-                                text = { Text(s.commonName, fontWeight = FontWeight.Medium) },
-                                onClick = {
-                                    selectedSpeciesId = s.id
-                                    speciesDropdownExpanded = false
-                                }
-                            )
+                        OutlinedTextField(
+                            value = selectedSpeciesName,
+                            onValueChange = {},
+                            readOnly = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = speciesDropdownExpanded,
+                            onDismissRequest = { speciesDropdownExpanded = false }
+                        ) {
+                            state.speciesList.forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text(s.commonName, fontWeight = FontWeight.Medium, fontSize = 13.sp) },
+                                    onClick = {
+                                        selectedSpeciesId = s.id
+                                        speciesDropdownExpanded = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }

@@ -8,6 +8,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.Serializable
 import org.koin.mp.KoinPlatform
 import ucb.piscidata.data.remote.ApiClient
 import ucb.piscidata.data.remote.RemoteBackendConfig
@@ -19,6 +20,13 @@ import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.model.SpeciesModel
 import ucb.piscidata.session.SessionManager
 
+@Serializable
+data class SpeciesResponseDto(
+    val id: Int,
+    val commonName: String,
+    val scientificName: String? = null
+)
+
 class ProductionCycleService {
     private val client = ApiClient.client
     private val sessionManager: SessionManager by lazy { KoinPlatform.getKoin().get() }
@@ -28,31 +36,42 @@ class ProductionCycleService {
 
     suspend fun getCiclos(farmId: Int): Result<List<CicloRecord>> {
         val token = sessionManager.token.value
-        for (url in cyclesUrls(farmId)) {
-            try {
-                val response = client.get(url) {
-                    if (!token.isNullOrBlank()) {
-                        header("Authorization", "Bearer $token")
+        val paths = listOf(
+            "/api/productioncycles/farm/$farmId",
+            "/api/ProductionCycles/farm/$farmId",
+            "/api/productioncycles",
+            "/api/ProductionCycles"
+        )
+        for (path in paths) {
+            val urls = RemoteBackendConfig.urlsFor(path)
+            for (url in urls) {
+                try {
+                    val response = client.get(url) {
+                        if (!token.isNullOrBlank()) {
+                            header("Authorization", "Bearer $token")
+                        }
                     }
-                }
-                if (response.status.value in 200..299) {
-                    val dtos: List<ProductionCycleResponseDto> = response.body()
-                    val records = dtos.map { dto ->
-                        val existing = loadedCiclos.find { it.id == "CP-2026-${dto.id.toString().padStart(3, '0')}" }
-                        dto.toRecord().copy(isExpanded = existing?.isExpanded ?: false)
+                    if (response.status.value in 200..299) {
+                        val dtos: List<ProductionCycleResponseDto> = response.body()
+                        val filtered = if (path.contains("farm")) dtos else dtos.filter { it.id > 0 }
+                        val records = filtered.map { dto ->
+                            val existing = loadedCiclos.find { it.id == "CP-2026-${dto.id.toString().padStart(3, '0')}" }
+                            dto.toRecord().copy(isExpanded = existing?.isExpanded ?: false)
+                        }
+                        loadedCiclos.clear()
+                        loadedCiclos.addAll(records)
+                        return Result.success(loadedCiclos.toList())
                     }
-                    loadedCiclos.clear()
-                    loadedCiclos.addAll(records)
-                    return Result.success(loadedCiclos.toList())
-                }
-            } catch (_: Exception) {}
+                } catch (_: Exception) {}
+            }
         }
         return Result.success(emptyList())
     }
 
     suspend fun getActiveCycleDtos(farmId: Int): List<ProductionCycleResponseDto> {
         val token = sessionManager.token.value
-        for (url in cyclesUrls(farmId)) {
+        val urls = RemoteBackendConfig.urlsFor("/api/productioncycles/farm/$farmId")
+        for (url in urls) {
             try {
                 val resp = client.get(url) {
                     if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
@@ -131,6 +150,25 @@ class ProductionCycleService {
     }
 
     suspend fun getSpecies(): Result<List<SpeciesModel>> {
+        val token = sessionManager.token.value
+        val paths = listOf("/api/Species", "/api/species")
+        for (path in paths) {
+            val urls = RemoteBackendConfig.urlsFor(path)
+            for (url in urls) {
+                try {
+                    val response = client.get(url) {
+                        if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    }
+                    if (response.status.value in 200..299) {
+                        val dtos: List<SpeciesResponseDto> = response.body()
+                        if (dtos.isNotEmpty()) {
+                            return Result.success(dtos.map { SpeciesModel(it.id, it.commonName) })
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+        // Fallback species list
         return Result.success(
             listOf(
                 SpeciesModel(1, "Tilapia nilótica"),
