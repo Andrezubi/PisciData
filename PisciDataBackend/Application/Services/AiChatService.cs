@@ -14,16 +14,6 @@ namespace PisciDataBackend.Application.Services
         private readonly OllamaApiClient _ollamaClient;
         private const int MaxHistoryMessages = 20;
 
-        private static string BuildSystemPrompt()
-        {
-            return $"Eres PisciData, el asistente inteligente y operador para la gestión de piscigranjas y acuicultura. " +
-                   $"Fecha actual del sistema: {DateTime.UtcNow:yyyy-MM-dd}. " +
-                   $"REGLAS FUNDAMENTALES OBLIGATORIAS:\n" +
-                   $"1. DATOS FRESCOS EN TIEMPO REAL: SIEMPRE que el usuario consulte o mencione recursos del sistema (estanques, ciclos de producción, peces, alimentación, biometrías, insumos o alimentos), DEBES invocar la herramienta MCP correspondiente para obtener la información real y actualizada. NUNCA respondas con listas o datos de mensajes anteriores del chat, ya que los registros de la base de datos pueden haber cambiado.\n" +
-                   $"2. FORMATO DE TEXTO: ESTÁ PROHIBIDO usar títulos o encabezados grandes de Markdown (#, ##, ###). Usa únicamente texto en negrita (**Título**), viñetas con guiones (-) o listas numeradas simples para que se visualice limpio y compacto en la pantalla del usuario.\n" +
-                   $"3. COMUNICACIÓN: Responde siempre en español, de forma breve, clara, directa y profesional.";
-        }
-
         public AiChatService(
             AiconversationRepository conversationRepo,
             AimessageRepository messageRepo,
@@ -108,14 +98,9 @@ namespace PisciDataBackend.Application.Services
             // 1. armar historial reciente para ollama desde mysql (solo lectura)
             var history = await _messageRepo.GetMessagesByConversationIdAsync(conversationId);
 
-            var ollamaMessages = new List<OllamaMessageItem>
-            {
-                new OllamaMessageItem
-                {
-                    Role = MessageRoles.System,
-                    Content = BuildSystemPrompt()
-                }
-            };
+            // The system prompt is defined in the root Modelfile (piscidata-ai).
+            // Sending a "system" message here would override it in Ollama.
+            var ollamaMessages = new List<OllamaMessageItem>();
 
             ollamaMessages.AddRange(
                 history

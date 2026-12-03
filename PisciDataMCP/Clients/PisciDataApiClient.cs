@@ -92,24 +92,54 @@ public class PisciDataApiClient
         string jsonPayload,
         string authorizationHeader)
     {
+        return await SendWithBodyAsync(HttpMethod.Post, endpoint, jsonPayload, authorizationHeader);
+    }
+
+    public async Task<string> PutAsync(
+        string endpoint,
+        string jsonPayload,
+        string authorizationHeader)
+    {
+        return await SendWithBodyAsync(HttpMethod.Put, endpoint, jsonPayload, authorizationHeader);
+    }
+
+    public async Task<string> PatchAsync(
+        string endpoint,
+        string? jsonPayload,
+        string authorizationHeader)
+    {
+        return await SendWithBodyAsync(HttpMethod.Patch, endpoint, jsonPayload, authorizationHeader);
+    }
+
+    private async Task<string> SendWithBodyAsync(
+        HttpMethod method,
+        string endpoint,
+        string? jsonPayload,
+        string authorizationHeader)
+    {
         try
         {
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post, endpoint);
+            using var request = new HttpRequestMessage(method, endpoint);
 
             if (!TrySetAuthorization(request, authorizationHeader))
                 return "{\"error\":\"Token de autenticación inválido.\"}";
 
-            request.Content = new StringContent(
-                jsonPayload, Encoding.UTF8, "application/json");
+            if (jsonPayload != null)
+            {
+                request.Content = new StringContent(
+                    jsonPayload, Encoding.UTF8, "application/json");
+            }
 
-            _logger.LogInformation("Enviando POST a: {Endpoint}", endpoint);
+            _logger.LogInformation("Enviando {Method} a: {Endpoint}", method.Method, endpoint);
 
             using var response = await _httpClient.SendAsync(request);
             var responseBody = await response.Content.ReadAsStringAsync();
 
             if (response.IsSuccessStatusCode)
                 return responseBody;
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return $"{{\"error\":\"Recurso no encontrado en '{endpoint}'.\"}}";
 
             if (response.StatusCode == HttpStatusCode.Unauthorized)
                 return "{\"error\":\"La sesión no está autenticada o el token ha expirado.\"}";
@@ -125,14 +155,14 @@ public class PisciDataApiClient
         catch (HttpRequestException ex)
         {
             _logger.LogError(ex,
-                "Falla de conectividad con el backend en POST {Endpoint}", endpoint);
+                "Falla de conectividad con el backend en {Method} {Endpoint}", method.Method, endpoint);
 
             return "{\"error\":\"No se pudo conectar con PisciDataBackend.\"}";
         }
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error inesperado en POST {Endpoint}", endpoint);
+                "Error inesperado en {Method} {Endpoint}", method.Method, endpoint);
 
             return "{\"error\":\"Error interno en el cliente MCP.\"}";
         }

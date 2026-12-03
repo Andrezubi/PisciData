@@ -1,10 +1,17 @@
 package ucb.piscidata.auth.presentation.screen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -21,6 +30,8 @@ import piscidatafrontend.shared.generated.resources.Res
 import piscidatafrontend.shared.generated.resources.img_login_bg
 import ucb.piscidata.auth.presentation.viewmodel.AuthEvent
 import ucb.piscidata.auth.presentation.viewmodel.AuthViewModel
+import ucb.piscidata.data.remote.RemoteBackendConfig
+import ucb.piscidata.ui.components.PisciDataLogo
 
 @Composable
 fun LoginScreen(
@@ -29,6 +40,14 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    var visible by remember { mutableStateOf(false) }
+    var showServerDialog by remember { mutableStateOf(false) }
+    val activeRemoteUrl by RemoteBackendConfig.remoteBaseUrl.collectAsState()
+    var serverInput by remember(activeRemoteUrl) { mutableStateOf(activeRemoteUrl) }
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
 
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) {
@@ -53,6 +72,9 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
             ) {
                 // Login Hero Section with background image and overlay
                 Box(
@@ -78,43 +100,59 @@ fun LoginScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Surface(
-                                modifier = Modifier.size(36.dp),
-                                shape = CircleShape,
-                                color = Color(0xFF4EC5C1)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("🐟", fontSize = 18.sp)
-                                }
-                            }
-                            Text(
-                                text = "Piscidata",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
-                            )
-                        }
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xDD073044)),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                                PisciDataLogo(darkTheme = true, modifier = Modifier.size(42.dp))
                                 Text(
-                                    text = "PRODUCCIÓN INTELIGENTE",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF4EC5C1)
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Cultiva con precisión. Crece con confianza.",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    text = "PisciData",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = Color.White
                                 )
+                            }
+                            Surface(
+                                onClick = { showServerDialog = true },
+                                color = Color(0x66073044),
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Text(
+                                    text = if (activeRemoteUrl.isNotBlank()) "🌐 Remoto" else "⚙ Servidor",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF4EC5C1)
+                                )
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = visible,
+                            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 3 }
+                        ) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = Color(0xDD073044)),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(
+                                        text = "PRODUCCIÓN INTELIGENTE",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF4EC5C1)
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Cultiva con precisión. Crece con confianza.",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                     }
@@ -124,9 +162,8 @@ fun LoginScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
                         .padding(24.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -159,7 +196,16 @@ fun LoginScreen(
                                     onValueChange = { viewModel.emitEvent(AuthEvent.OnPhoneChanged(it)) },
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
-                                    singleLine = true
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Phone,
+                                        imeAction = ImeAction.Next
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color(0xFF0B2B3B),
+                                        unfocusedTextColor = Color(0xFF0B2B3B),
+                                        cursorColor = Color(0xFF1577C8)
+                                    )
                                 )
                             }
 
@@ -176,7 +222,16 @@ fun LoginScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(12.dp),
                                     singleLine = true,
-                                    visualTransformation = PasswordVisualTransformation()
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = Color(0xFF0B2B3B),
+                                        unfocusedTextColor = Color(0xFF0B2B3B),
+                                        cursorColor = Color(0xFF1577C8)
+                                    )
                                 )
                             }
                         }
@@ -229,13 +284,62 @@ fun LoginScreen(
                     }
 
                     Text(
-                        text = "© 2026 Piscidata · Gestión acuícola inteligente",
+                        text = "© 2026 PisciData · Gestión acuícola inteligente",
                         fontSize = 11.sp,
                         color = Color(0xFF91A5AD),
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
             }
+        }
+
+        if (showServerDialog) {
+            AlertDialog(
+                onDismissRequest = { showServerDialog = false },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp),
+                title = {
+                    Text(
+                        "Conexión remota",
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0B2B3B)
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Ingresa la URL del backend (ej. http://192.168.1.X:5007) o déjalo vacío para usar 127.0.0.1:5007 directo.",
+                            fontSize = 12.sp,
+                            color = Color(0xFF6B818B)
+                        )
+                        OutlinedTextField(
+                            value = serverInput,
+                            onValueChange = { serverInput = it },
+                            label = { Text("URL del servidor") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            RemoteBackendConfig.setRemoteBaseUrl(serverInput)
+                            showServerDialog = false
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Guardar", color = Color.White)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showServerDialog = false }) {
+                        Text("Cancelar", color = Color(0xFF6B818B))
+                    }
+                }
+            )
         }
     }
 }

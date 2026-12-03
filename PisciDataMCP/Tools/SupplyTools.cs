@@ -90,4 +90,29 @@ public class SupplyTools
 
         return await _apiClient.PostAsync("Supplies", payload, authorization);
     }
+
+    [McpServerTool]
+    [Description("Actualiza la cantidad en inventario de un suministro/insumo existente. Debe especificarse exactamente una opción: newQuantity para establecer la cantidad exacta, o delta para sumar/restar una variación (positivo para aumentar, negativo para disminuir). Nunca envíes ambas opciones.")]
+    public async Task<string> AdjustSupplyStock(
+        RequestContext<CallToolRequestParams> context,
+        [Description("ID numérico del suministro")] int id,
+        [Description("Nueva cantidad exacta en inventario; no la envíes si usas delta")] decimal? newQuantity = null,
+        [Description("Variación de cantidad: positivo para aumentar, negativo para disminuir; no lo envíes si usas newQuantity")] decimal? delta = null)
+    {
+        var authorization = GetAuthorization(context);
+
+        if (authorization is null)
+            return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
+
+        if (!newQuantity.HasValue && !delta.HasValue)
+            return "{\"error\":\"Debe especificar newQuantity o delta.\"}";
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            newQuantity,
+            delta
+        });
+
+        return await _apiClient.PatchAsync($"Supplies/{id}/stock", payload, authorization);
+    }
 }

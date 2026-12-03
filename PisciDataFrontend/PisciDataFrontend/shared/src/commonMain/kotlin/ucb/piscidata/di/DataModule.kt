@@ -13,11 +13,15 @@ import ucb.piscidata.database.data.repository.FarmLookupRepositoryImpl
 import ucb.piscidata.database.data.repository.InventoryRepositoryImpl
 import ucb.piscidata.database.data.repository.PondRepositoryImpl
 import ucb.piscidata.database.data.repository.ProductionCycleRepositoryImpl
+import ucb.piscidata.database.data.service.BiometricService
 import ucb.piscidata.database.data.service.FarmLookupService
 import ucb.piscidata.database.data.service.FeedingService
 import ucb.piscidata.database.data.service.InventoryService
 import ucb.piscidata.database.data.service.PondService
 import ucb.piscidata.database.data.service.ProductionCycleService
+import ucb.piscidata.database.data.service.WaterQualityService
+import ucb.piscidata.database.data.service.HarvestService
+import ucb.piscidata.database.data.service.MortalityService
 import ucb.piscidata.database.domain.repository.FarmLookupRepository
 import ucb.piscidata.database.domain.repository.InventoryRepository
 import ucb.piscidata.database.domain.repository.PondRepository
@@ -34,6 +38,7 @@ import ucb.piscidata.profile.data.datasource.ProfileRemoteDataSource
 import ucb.piscidata.profile.data.repository.ProfileRepositoryImpl
 import ucb.piscidata.profile.data.service.ProfileService
 import ucb.piscidata.profile.domain.repository.ProfileRepository
+import ucb.piscidata.reports.data.service.ReportService
 
 val dataModule = module {
     single { SessionManager() }
@@ -54,6 +59,10 @@ val dataModule = module {
     single<InventoryRepository> { InventoryRepositoryImpl(get()) }
 
     single { FeedingService() }
+    single { BiometricService() }
+    single { WaterQualityService() }
+    single { HarvestService() }
+    single { MortalityService() }
 
     single { FarmLookupService() }
     single<FarmLookupRepository> { FarmLookupRepositoryImpl(get()) }
@@ -66,4 +75,6 @@ val dataModule = module {
 
     single<ProfileRemoteDataSource> { ProfileService() }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
+
+    single { ReportService() }
 }

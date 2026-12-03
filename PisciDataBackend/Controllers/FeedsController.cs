@@ -70,6 +70,22 @@ namespace PisciDataBackend.Controllers
             return Ok(updated);
         }
 
+        [HttpPatch("{id}/stock")]
+        public async Task<ActionResult<FeedDto>> AdjustStock(int id, [FromBody] AdjustStockDto dto)
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized(new { message = "No se pudo identificar al usuario." });
+
+            var (updated, errors) = await _feedService.AdjustStockAsync(id, dto, userId);
+            if (errors.Count > 0)
+                return BadRequest(errors);
+
+            if (updated == null)
+                return NotFound();
+
+            return Ok(updated);
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

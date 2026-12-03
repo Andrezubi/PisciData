@@ -1,492 +1,287 @@
-# Tasks.md — Implementación Frontend de Formularios de Base de Datos (PisciData)
+# TASK: Revisión, corrección y mejora integral de los formularios de registro de PisciData
 
 ## Objetivo general
 
-Modificar y completar la pantalla **Base de Datos** de PisciData para que las secciones de ciclos activos, estanques e inventario funcionen completamente con información real del backend.
+Realizar una auditoría completa de todos los formularios de registro de datos de PisciData, revisando tanto el frontend como el backend y su conexión con la base de datos.
 
-Actualmente se necesita implementar correctamente los formularios de registro y las operaciones de cada sección.
+Actualmente, algunos formularios presentan errores o no funcionan correctamente. El objetivo es identificar y corregir todos los problemas para garantizar que cada formulario funcione de manera completa, profesional y confiable, desde la carga de información hasta el almacenamiento y posterior consulta de los datos.
 
-Cada botón de registro debe abrir el formulario correspondiente a la sección desde la que se presiona.
+No se debe asumir que los formularios funcionan correctamente ni limitarse a revisar su apariencia. Se debe comprobar su funcionamiento real, la correspondencia entre los datos del frontend, los DTO del backend, las entidades y las columnas de la base de datos.
 
-Ejemplos:
+## 1. Auditoría de todos los formularios
 
-- Si el usuario está en Ciclos activos y presiona Nuevo, debe abrir el formulario de registro de ciclos.
-- Si está en Estanques y presiona Nuevo, debe abrir el formulario de registro de estanques.
-- Si está en Inventario y presiona Nuevo, debe permitir registrar el tipo de elemento correspondiente, respetando la separación entre alimentos y suministros.
+Primero, realiza una revisión completa del proyecto para identificar todos los formularios de registro existentes.
 
-No debe existir un formulario genérico que mezcle campos de distintas entidades.
+Revisa especialmente los formularios relacionados con:
 
-**El backend es la única fuente de verdad. No debe existir información hardcodeada en la pantalla ni en los formularios.**
+- Ciclos productivos.
+- Estanques.
+- Inventario.
+- Calidad del agua.
+- Cosecha.
+- Mortalidad.
+- Cualquier otro formulario de registro que exista actualmente en la aplicación.
 
----
+No te limites a esta lista. Identifica todos los formularios disponibles en el código y asegúrate de incluirlos en la revisión.
 
-## 1. Inspección inicial
+Para cada formulario, verifica:
 
-Antes de modificar el frontend:
+- Que se pueda abrir y utilizar correctamente.
+- Que todos los campos funcionen.
+- Que los campos obligatorios estén identificados.
+- Que los valores ingresados se capturen correctamente.
+- Que los selectores y listas desplegables carguen información real.
+- Que las opciones disponibles sean correctas y correspondan a los registros de la base de datos.
+- Que las validaciones funcionen.
+- Que el botón de guardar ejecute correctamente la operación.
+- Que los datos enviados al backend tengan el formato esperado.
+- Que el backend procese y almacene correctamente la información.
+- Que los registros guardados puedan recuperarse y mostrarse posteriormente.
 
-- Revisar la arquitectura completa del frontend.
-- Identificar la pantalla Base de Datos.
-- Revisar sus componentes y secciones.
-- Identificar todos los botones de registro.
-- Revisar los formularios existentes.
-- Revisar los modelos y DTOs.
-- Revisar los servicios de comunicación con el backend.
-- Revisar el ApiClient.
-- Revisar la configuración de autenticación.
-- Revisar el manejo del token.
-- Revisar la navegación y los estados de pantalla.
-- Identificar toda la información hardcodeada.
-- Revisar el contrato real de los endpoints del backend.
+Identifica errores, campos desconectados, datos incorrectos, validaciones incompletas, problemas de comunicación y cualquier otro comportamiento que impida utilizar correctamente los formularios.
 
-No modificar pantallas ajenas a la funcionalidad solicitada.
+## 2. Revisión de la base de datos
 
-## 2. Conexión completa con backend
+Realiza una revisión de la estructura real de la base de datos y de las tablas relacionadas con cada formulario.
 
-Revisar los endpoints que el backend haya implementado para las tres secciones.
+Es fundamental que toda la información utilizada por los formularios provenga de la base de datos.
 
-Conectar la pantalla utilizando los servicios y mecanismos existentes.
+Verifica:
 
-Eliminar:
+- Las tablas y sus columnas.
+- Los tipos de datos.
+- Las claves primarias y foráneas.
+- Las relaciones entre entidades.
+- Los campos obligatorios y opcionales.
+- Las restricciones y valores permitidos.
+- Los valores predeterminados.
+- Las relaciones entre ciclos productivos, estanques, especies y demás registros.
+- La consistencia de los datos almacenados.
 
-- Listas inventadas.
-- Ciclos de ejemplo.
-- Estanques de ejemplo.
-- Especies escritas directamente en el frontend.
-- Alimentos inventados.
-- Suministros inventados.
-- Cantidades de stock simuladas.
-- Estados calculados con valores ficticios.
-- Datos estáticos utilizados para completar tarjetas.
-- Respuestas simuladas que sustituyan las solicitudes reales.
+Comprueba que las entidades, modelos, DTO y consultas del backend correspondan realmente con la estructura de la base de datos.
 
-Todos los datos deben obtenerse del backend.
+**Reglas importantes:**
 
-No inventar endpoints ni propiedades.
+- No inventar campos, columnas, relaciones ni registros.
+- No utilizar datos simulados o listas escritas manualmente para completar formularios.
+- No utilizar valores estáticos cuando la información deba obtenerse de la base de datos.
+- No reemplazar información real por datos de ejemplo.
+- No asumir que un campo existe sin comprobarlo en el esquema y el código.
+- Si se detectan diferencias entre el modelo y la base de datos, determinar la corrección adecuada antes de modificar el código.
+- No eliminar información ni modificar datos existentes sin que sea estrictamente necesario y sin comprobar el impacto.
 
-Si falta una operación necesaria en el backend, documentar el endpoint requerido en lugar de simular su funcionamiento.
+Si se necesitan cambios en la estructura de la base de datos, utiliza el mecanismo de migraciones o actualización que ya maneje el proyecto. No realices modificaciones improvisadas directamente sobre la base de datos.
 
-## 3. Organización de la pantalla Base de Datos
+## 3. Revisión y corrección del backend
 
-Mantener las tres secciones principales:
+Revisa los controladores, servicios, repositorios, entidades, DTO y demás componentes involucrados en el registro de información.
 
-1. Ciclos activos.
-2. Estanques.
-3. Inventario.
+Para cada formulario, verifica:
 
-Cada sección debe mantener su propia información, formularios y operaciones.
+### Endpoints y operaciones
 
-Los botones y acciones deben responder al contexto de la sección actual.
+- Que existan los endpoints necesarios para registrar la información.
+- Que las rutas y métodos HTTP sean correctos.
+- Que los endpoints reciban los DTO esperados.
+- Que las respuestas tengan una estructura consistente.
+- Que los códigos HTTP representen correctamente el resultado de cada operación.
+- Que los endpoints utilizados para cargar listas desplegables devuelvan información real de la base de datos.
 
-### Comportamiento de los botones Nuevo
+### Lógica de registro
 
-**Ciclos activos:**
+- Que los datos se guarden en la tabla correspondiente.
+- Que las relaciones entre registros se establezcan correctamente.
+- Que se respeten las claves foráneas.
+- Que los campos obligatorios sean validados.
+- Que los campos opcionales puedan enviarse sin provocar errores.
+- Que los tipos y formatos de datos sean correctos.
+- Que no se produzcan registros duplicados cuando existan restricciones para evitarlos.
+- Que se manejen correctamente las transacciones cuando una operación involucre varias tablas.
+- Que se devuelvan mensajes de error claros cuando el registro no pueda completarse.
 
-Al presionar Nuevo, abrir exclusivamente el formulario para registrar un ciclo productivo.
+### Seguridad y consistencia
 
-**Estanques:**
+- Mantener la autenticación y autorización existentes.
+- Comprobar que el usuario solo pueda registrar información en las granjas a las que tiene acceso.
+- Validar que los identificadores recibidos correspondan a registros existentes y relacionados correctamente.
+- Evitar que se puedan asociar registros de otras granjas.
+- No confiar únicamente en las validaciones del frontend.
 
-Al presionar Nuevo, abrir exclusivamente el formulario para registrar un estanque.
+Corrige todos los errores encontrados y conserva la arquitectura y convenciones actuales del backend.
 
-**Inventario:**
+## 4. Revisión y corrección del frontend
 
-Al presionar Nuevo, permitir seleccionar o abrir el formulario correspondiente al tipo de registro:
+Revisa todos los formularios y su integración con los servicios del backend.
 
-- Alimento para peces (`Feed`).
-- Suministro (`Supply`).
+### Carga de información
 
-No mezclar los campos de alimentos y suministros.
+Verifica que los formularios obtengan correctamente desde la API:
 
-Cada formulario debe enviar información al endpoint correspondiente.
+- Granjas disponibles para el usuario, cuando corresponda.
+- Estanques existentes.
+- Ciclos productivos disponibles.
+- Especies registradas.
+- Tipos, categorías o parámetros configurados en la base de datos.
+- Cualquier otra información que necesite un formulario.
 
-## 4. Formulario de ciclos productivos
+Los selectores deben mostrar únicamente opciones válidas y disponibles según las relaciones existentes.
 
-Modificar completamente el formulario de registro de ciclos para que corresponda a la estructura y reglas del backend.
+Cuando un campo dependa de otro, implementa correctamente esa dependencia. Por ejemplo, al seleccionar una granja, los estanques deben corresponder a esa granja; al seleccionar un ciclo productivo, los datos asociados deben pertenecer a ese ciclo.
 
-### Campos
+### Envío de información
 
-Mostrar los campos que el backend permita registrar, según el contrato real.
+Comprueba que:
 
-Como mínimo, revisar los siguientes:
+- Cada campo esté correctamente vinculado a su variable o estado.
+- Los datos ingresados se capturen sin perder información.
+- Los nombres y tipos de las propiedades coincidan con los DTO del backend.
+- Las fechas se envíen en el formato esperado.
+- Los valores numéricos se conviertan correctamente.
+- Los campos opcionales se manejen adecuadamente.
+- Los identificadores enviados correspondan a los registros seleccionados.
+- El botón de guardar ejecute la petición correcta.
+- Se eviten envíos repetidos mientras una petición está en proceso.
 
-- Estanque.
-- Especie.
-- Fecha de inicio.
-- Edad inicial en días.
-- Cantidad inicial de peces.
-- Peso promedio inicial.
-- Observaciones.
+Corrige los problemas de integración entre formularios, servicios HTTP y endpoints.
 
-No mostrar un campo de fecha de finalización durante el registro.
+## 5. Validaciones y manejo de errores
 
-### Selector de estanques
+Todos los formularios deben contar con validaciones coherentes tanto en frontend como en backend.
 
-El campo de estanque debe ser un dropdown o selector.
-
-Debe obtener los estanques disponibles mediante el backend.
-
-Requisitos:
-
-- Mostrar los estanques pertenecientes a las granjas del usuario autenticado.
-- Mostrar información útil para distinguirlos, como código y nombre.
-- Guardar el identificador real del estanque seleccionado.
-- No permitir escribir identificadores manualmente.
-- No mostrar estanques inventados.
-- No mostrar estanques pertenecientes a otros usuarios.
-- Manejar correctamente la ausencia de estanques disponibles.
-
-### Selector de especies
-
-La especie también debe seleccionarse mediante un dropdown.
-
-Requisitos:
-
-- Obtener las especies desde el backend.
-- Mostrar los nombres reales.
-- Enviar el identificador correspondiente.
-- No utilizar listas estáticas.
-- Mostrar un estado apropiado mientras se cargan.
-- Manejar el caso en que no existan especies disponibles.
-
-### Fecha de finalización
-
-Eliminar completamente el campo de fecha de finalización del formulario de registro.
-
-Al guardar:
-
-- Enviar únicamente los campos necesarios.
-- No enviar una fecha de finalización inventada.
-- Mostrar el ciclo como activo.
-- Reflejar el estado que devuelva el backend.
-
-### Guardado
-
-Al presionar Guardar:
-
-1. Validar los campos.
-2. Construir el DTO esperado por el backend.
-3. Enviar la solicitud autenticada.
-4. Esperar la respuesta.
-5. Mostrar confirmación únicamente si se guardó correctamente.
-6. Cerrar el formulario cuando corresponda.
-7. Actualizar la lista de ciclos.
-8. Mostrar el ciclo recién registrado con sus datos reales.
-
-No agregar el ciclo únicamente a una lista local.
-
-## 5. Finalización de ciclos desde las tarjetas
-
-Modificar las tarjetas donde se muestran los ciclos productivos.
-
-Cada ciclo activo debe tener una acción para finalizarlo.
-
-Puede implementarse como un botón o una opción de menú, manteniendo coherencia con el diseño.
-
-Al seleccionar Finalizar ciclo:
-
-- Mostrar una confirmación para evitar finalizaciones accidentales.
-- Ejecutar el endpoint correspondiente del backend.
-- No cambiar el estado antes de recibir una respuesta exitosa.
-- Actualizar la tarjeta después de finalizar.
-- Reflejar el estado real devuelto por el backend.
-- Actualizar la lista de ciclos activos.
-- Mostrar un mensaje de confirmación.
-
-Si el backend devuelve ciclos finalizados en otra consulta o con otro estado, respetar ese comportamiento.
-
-No permitir que el usuario cambie manualmente la fecha de finalización.
-
-No simular la finalización modificando únicamente una variable local.
-
-Manejar errores si el ciclo ya está finalizado o no se puede modificar.
-
-## 6. Formulario de estanques
-
-Implementar el formulario específico de registro de estanques.
-
-Obtener los campos y tipos de datos del contrato real del backend.
-
-Revisar especialmente:
-
-- Código.
-- Nombre.
-- Forma.
-- Área.
-- Profundidad.
-- Transparencia.
-- Granja relacionada.
-- Cualquier otro campo existente y permitido.
-
-### Selección de granja
-
-Si el backend requiere seleccionar una granja:
-
-- Obtener las granjas disponibles del usuario autenticado.
-- Mostrar un selector.
-- Enviar el identificador real.
-- No mostrar granjas de otros usuarios.
-- No utilizar datos hardcodeados.
-
-Si el backend determina automáticamente la granja, no solicitarla innecesariamente en el formulario.
-
-### Validaciones
+Comprueba, según corresponda a cada formulario:
 
 - Campos obligatorios.
-- Valores numéricos.
-- Valores positivos cuando corresponda.
-- Longitudes máximas.
-- Código duplicado, si corresponde.
-- Tipos de datos.
-
-### Guardado
-
-Al guardar:
-
-- Enviar el DTO correcto.
-- Mostrar errores del backend.
-- Esperar confirmación.
-- Actualizar la lista de estanques desde el backend.
-- Mostrar el registro nuevo.
-
-No simular el registro localmente.
-
-## 7. Calidad del agua
-
-Revisar cómo el backend expone los datos de calidad del agua.
-
-Si corresponde mostrar o registrar mediciones desde esta pantalla, utilizar los endpoints y campos reales.
-
-No inventar valores para:
-
-- Transparencia.
-- pH.
-- Temperatura.
-- Oxígeno disuelto.
-
-Cuando no existan mediciones:
-
-- Mostrar un estado vacío.
-- No colocar valores ficticios.
-- No interpretar ausencia de datos como una medición normal.
-
-Si el backend proporciona estados o referencias de calidad del agua, utilizar sus resultados.
-
-No duplicar cálculos que correspondan al backend.
-
-## 8. Formulario de inventario
-
-La sección Inventario debe distinguir claramente los dos tipos de registros existentes.
-
-### 8.1. Alimentos para peces — Feed
-
-Crear un formulario para registrar alimentos.
-
-Utilizar los campos reales del backend, como:
-
-- Marca.
-- Nombre del producto.
-- Fase.
-- Porcentaje de proteína.
-- Tamaño del pellet.
-- Stock en kilogramos.
-- Stock mínimo en kilogramos.
-- Cualquier otro campo permitido.
-
-Diferenciar visualmente proteínas y pellets según la información real del registro.
-
-No inventar categorías ni valores.
-
-No utilizar los campos de `Supply` para este formulario.
-
-### 8.2. Suministros — Supply
-
-Crear un formulario independiente para registrar suministros.
-
-Utilizar los campos reales que correspondan, como:
-
-- Nombre.
-- Categoría.
-- Cantidad.
-- Unidad.
-- Stock mínimo.
-- Cualquier otro campo permitido.
-
-Las categorías deben provenir del backend si existe un catálogo o una operación para obtenerlas.
-
-Si la base de datos utiliza un campo de texto y no existe un catálogo, respetar el contrato y las validaciones reales del backend.
-
-No inventar categorías en el frontend.
-
-### 8.3. Guardado de inventario
-
-Cada formulario debe utilizar su propia operación de registro.
-
-Al guardar:
-
-1. Validar los datos.
-2. Construir el DTO correcto.
-3. Enviar la solicitud al backend.
-4. Esperar la respuesta.
-5. Mostrar confirmación.
-6. Actualizar la lista de inventario.
-7. Reflejar los datos reales.
-
-No registrar un alimento en el endpoint de suministros ni un suministro en el endpoint de alimentos.
-
-## 9. Tarjetas y visualización de registros
-
-Revisar y adaptar las tarjetas de las tres secciones.
-
-Mostrar información relevante obtenida del backend.
-
-### Ciclos
-- Estanque.
-- Especie.
-- Fecha de inicio.
-- Edad.
-- Cantidad actual de peces.
-- Peso promedio.
-- Estado.
-- Acción para finalizar si está activo.
-
-### Estanques
-- Código.
-- Nombre.
-- Forma.
-- Área.
-- Profundidad.
-- Transparencia.
-- Calidad del agua disponible.
-- Estado.
-
-### Inventario
-- Nombre.
-- Marca o categoría según corresponda.
-- Tipo de registro.
-- Stock actual.
-- Stock mínimo.
-- Unidad.
-- Estado del stock.
-
-No mostrar campos que no existan en la respuesta del backend.
-
-No reemplazar valores nulos por datos inventados.
-
-## 10. Estados de carga, errores y validaciones
-
-Implementar correctamente:
-
-### Carga
-Mostrar indicadores mientras se consultan los registros o se cargan los selectores.
-
-### Sin registros
-Mostrar mensajes claros cuando una sección no tenga datos.
-
-### Error
-Mostrar mensajes comprensibles cuando falle una consulta o actualización.
-
-### Guardado
-Deshabilitar temporalmente el botón mientras se procesa la solicitud.
-
-### Éxito
-Mostrar confirmación cuando el backend responda correctamente.
-
-### Validaciones
-Mostrar los errores de los campos correspondientes.
-
-### Sesión
-Manejar tokens inválidos y sesiones expiradas utilizando el mecanismo existente.
-
-Evitar que una solicitud fallida deje la pantalla en un estado inconsistente.
-
-## 11. Actualización y sincronización
-
-Después de registrar, modificar o finalizar un elemento:
-
-- Actualizar los datos de la sección correspondiente.
-- Consultar nuevamente al backend cuando sea necesario.
-- Mantener sincronizadas las tarjetas.
-- Evitar duplicados visuales.
-- No conservar registros que ya no existen.
-- No mostrar cambios que no se hayan guardado.
-- Respetar los estados devueltos por el backend.
-
-Los datos deben seguir siendo correctos al salir y volver a entrar a la pantalla.
-
-## 12. Pruebas
-
-Verificar los siguientes escenarios:
-
-### Ciclos
-- Abrir el formulario desde Ciclos activos.
-- Cargar estanques reales del usuario.
-- Cargar especies reales.
-- Registrar un ciclo correctamente.
-- Comprobar que no se solicita fecha final.
-- Verificar que el ciclo aparezca activo.
-- Finalizar un ciclo desde su tarjeta.
-- Comprobar que desaparezca de la lista de activos o cambie de sección según la respuesta del backend.
-- Verificar persistencia después de volver a consultar.
-
-### Estanques
-- Abrir el formulario desde Estanques.
-- Registrar un estanque.
-- Validar los campos.
-- Verificar que aparezca en la lista.
-- Comprobar que los datos provengan del backend.
-- Manejar ausencia de calidad del agua.
-
-### Inventario
-- Abrir el formulario desde Inventario.
-- Registrar un alimento.
-- Registrar un suministro.
-- Verificar que cada uno utilice su endpoint correspondiente.
-- Comprobar stock y stock mínimo.
-- Verificar el estado de disponibilidad.
-- Comprobar persistencia.
-
-### Integración
-- Probar errores de conexión.
-- Probar token inválido.
-- Probar respuestas de validación.
-- Comprobar que no se muestren datos de otro usuario.
-- Verificar que no existan datos hardcodeados.
-
----
-
-## 13. Restricciones
-
-- No modificar el backend.
-- No modificar la base de datos.
-- No modificar pantallas ajenas a Base de Datos.
-- No inventar endpoints.
-- No inventar campos.
-- No utilizar datos hardcodeados.
-- No utilizar listas estáticas para estanques, especies, granjas o categorías cuando el backend deba proporcionarlas.
-- No simular registros ni actualizaciones.
-- No simular la finalización de ciclos.
-- No duplicar modelos o servicios existentes.
-- No cambiar reglas de negocio del backend desde el frontend.
-
-## 14. Resultado esperado
-
-La pantalla Base de Datos debe funcionar completamente conectada al backend.
-
-Cada sección debe tener sus propios formularios, consultas y operaciones.
-
-Los registros deben guardarse correctamente en la base de datos y mostrarse con información real del usuario autenticado.
-
-Los ciclos deben crearse activos y poder finalizarse desde sus tarjetas, sin solicitar una fecha final durante el registro.
-
-Al finalizar, entregar:
-
-1. Archivos revisados.
-2. Archivos modificados o creados.
-3. Formularios implementados.
-4. Endpoints consumidos.
-5. DTOs utilizados.
-6. Campos reales mostrados y enviados.
-7. Validaciones implementadas.
-8. Acciones de finalización de ciclos.
-9. Pruebas de integración realizadas.
-10. Confirmación de eliminación de datos hardcodeados.
-11. Problemas o endpoints pendientes del backend.
+- Valores vacíos o nulos.
+- Valores numéricos negativos o fuera de los límites permitidos.
+- Cantidades y pesos.
+- Fechas inválidas.
+- Fechas fuera de los rangos permitidos.
+- Selecciones de registros inexistentes.
+- Relaciones incorrectas entre entidades.
+- Formatos de entrada.
+- Restricciones definidas en la base de datos.
+
+Los mensajes deben ser comprensibles y señalar qué campo necesita corregirse.
+
+Implementa estados adecuados para:
+
+- Carga de información.
+- Envío del formulario.
+- Registro exitoso.
+- Error de validación.
+- Error de conexión con el backend.
+- Error al guardar.
+- Ausencia de opciones disponibles.
+
+No muestres mensajes de éxito cuando el backend no haya confirmado que el registro se guardó correctamente.
+
+## 6. Revisión del comportamiento después del registro
+
+Después de guardar correctamente un registro:
+
+- Cierra el formulario cuando corresponda.
+- Actualiza la información de la pantalla.
+- Recupera los datos actualizados desde el backend.
+- Muestra el nuevo registro en la lista o sección correspondiente.
+- Actualiza los indicadores y resúmenes que dependan de ese registro.
+- Evita mostrar información desactualizada.
+- Evita duplicar registros en pantalla.
+- Limpia los campos únicamente después de confirmar el éxito.
+
+Comprueba especialmente que los registros nuevos aparezcan al volver a consultar la información y que no dependan de datos temporales mantenidos únicamente en el frontend.
+
+## 7. Revisión visual y experiencia de usuario
+
+Además de corregir el funcionamiento, mejora los formularios para que tengan una presentación profesional y consistente con el diseño actual de PisciData.
+
+Revisa:
+
+- Distribución y alineación de los campos.
+- Tamaños de los controles.
+- Etiquetas y textos de ayuda.
+- Espaciado entre elementos.
+- Selectores y listas desplegables.
+- Botones de guardar y cancelar.
+- Indicadores de campos obligatorios.
+- Mensajes de validación.
+- Estados de carga.
+- Ventanas modales y desplazamiento.
+- Adaptación a dispositivos móviles y pantallas de diferentes tamaños.
+
+Mantén la identidad visual de la aplicación. No realices un rediseño completo ni modifiques pantallas que no estén relacionadas con los formularios.
+
+La prioridad es que los formularios sean claros, fáciles de utilizar, consistentes y que permitan registrar información sin confusiones.
+
+## 8. Pruebas de funcionamiento
+
+No consideres terminada una corrección únicamente porque el código compile o porque el formulario se vea correctamente.
+
+Realiza pruebas completas de integración para cada formulario:
+
+1. Abrir el formulario.
+2. Comprobar que sus opciones se carguen desde la base de datos.
+3. Verificar que los datos mostrados sean correctos.
+4. Intentar guardar un formulario vacío y comprobar las validaciones.
+5. Introducir valores inválidos y comprobar que sean rechazados.
+6. Registrar información válida.
+7. Comprobar que el backend procese correctamente la petición.
+8. Verificar que el registro exista realmente en la base de datos.
+9. Consultar nuevamente la información desde la API.
+10. Comprobar que el nuevo registro aparezca correctamente en el frontend.
+11. Probar errores de conexión y respuestas de error del servidor.
+12. Comprobar que no se generen registros duplicados por envíos repetidos.
+
+También verifica que las correcciones de un formulario no afecten el funcionamiento de los demás.
+
+Ejecuta las pruebas automatizadas existentes y agrega o actualiza pruebas cuando sea necesario.
+
+## 9. Restricciones importantes
+
+- Revisar y corregir tanto frontend como backend.
+- Mantener la arquitectura actual del proyecto.
+- No eliminar funcionalidades existentes.
+- No modificar módulos que no estén relacionados con esta tarea.
+- No inventar endpoints, DTO, campos ni relaciones.
+- No utilizar datos simulados, hardcodeados o listas estáticas como sustituto de información de la base de datos.
+- No dejar formularios parcialmente conectados.
+- No implementar soluciones temporales que oculten errores.
+- No modificar reglas de negocio sin comprobar primero su comportamiento esperado.
+- Mantener la autenticación y autorización.
+- No alterar información existente innecesariamente.
+- Evitar duplicar lógica y servicios.
+- Reutilizar los componentes y mecanismos existentes cuando sea posible.
+
+## 10. Resultado esperado
+
+Al finalizar, todos los formularios de registro de PisciData deben funcionar correctamente de principio a fin.
+
+Cada formulario debe:
+
+- Obtener información real desde la base de datos mediante el backend.
+- Mostrar opciones válidas y actualizadas.
+- Permitir introducir información correctamente.
+- Validar los datos antes de enviarlos.
+- Enviar la información con la estructura esperada.
+- Guardar correctamente los registros.
+- Mantener las relaciones entre tablas.
+- Mostrar errores comprensibles.
+- Actualizar la información después de un registro exitoso.
+- Tener una presentación profesional y consistente.
+
+## 11. Informe final
+
+Al terminar, presenta un informe que incluya:
+
+1. Todos los formularios identificados y revisados.
+2. Los problemas encontrados en cada formulario.
+3. Las correcciones realizadas en el frontend.
+4. Las correcciones realizadas en el backend.
+5. Las tablas y relaciones de la baD                        WSD    C I9O'¿e de datos verificadas.
+6. Los endpoints revisados o modificados.
+7. Los cambios realizados en modelos, DTO, servicios y controladores.
+8. Las migraciones realizadas, si fueron necesarias.
+9. Las pruebas ejecutadas y sus resultados.
+10. Los formularios que quedaron funcionando correctamente.
+11. Cualquier problema pendiente que no haya podido resolverse, explicando su causa.
+
+**Importante:** No marques un formulario como corregido si únicamente funciona visualmente. Debes comprobar que la información se obtiene de la base de datos, se envía correctamente, se almacena y puede recuperarse nuevamente.

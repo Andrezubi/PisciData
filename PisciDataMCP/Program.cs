@@ -28,6 +28,10 @@ builder.Services
     .WithTools<BiometricTools>()
     .WithTools<FeedingTools>()
     .WithTools<FeedTools>()
-    .WithTools<SupplyTools>();
+    .WithTools<SupplyTools>()
+    .WithTools<WaterQualityTools>()
+    .WithTools<TaskTools>()
+    .WithTools<HarvestTools>()
+    .WithTools<MortalityTools>();
 
 await builder.Build().RunAsync();

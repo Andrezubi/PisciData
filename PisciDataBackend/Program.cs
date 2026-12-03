@@ -134,8 +134,12 @@ builder.Services.AddScoped<FeedRepository>();
 builder.Services.AddScoped<SupplyRepository>();
 builder.Services.AddScoped<BiometricRepository>();
 builder.Services.AddScoped<BiometricssampleRepository>();
+builder.Services.AddScoped<HarvestRepository>();
+builder.Services.AddScoped<MortalityRepository>();
 builder.Services.AddScoped<AiconversationRepository>();
 builder.Services.AddScoped<AimessageRepository>();
+builder.Services.AddScoped<TaskRepository>();
+builder.Services.AddScoped<WaterQualityRepository>();
 
 // Services
 builder.Services.AddScoped<FarmService>();
@@ -147,29 +151,25 @@ builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<SupplyService>();
 builder.Services.AddScoped<BiometricService>();
 builder.Services.AddScoped<BiometricssampleService>();
+builder.Services.AddScoped<HarvestService>();
+builder.Services.AddScoped<MortalityService>();
 builder.Services.AddScoped<AiChatService>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<WaterQualityService>();
 
 
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Swagger habilitado también para pruebas universitarias en despliegue remoto
+app.MapOpenApi();
+app.UseSwagger();
+app.UseSwaggerUI(options =>
 {
-    app.MapOpenApi();
-    // Enable Swagger UI in Development for testing
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.RoutePrefix = "swagger"; // serve at /swagger
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "PisciData API V1");
-    });
-}
-// Solo redirigir a HTTPS si no estamos en entorno de desarrollo
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHttpsRedirection();
-}
+    options.RoutePrefix = "swagger"; // serve at /swagger
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "PisciData API V1");
+});
 
 app.UseCors("DevelopmentCors");
 
@@ -177,5 +177,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+await DatabaseInitializer.EnsureSeededAsync(connectionString, app.Environment.ContentRootPath, app.Logger);
 
 app.Run();

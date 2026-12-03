@@ -15,6 +15,20 @@ class SessionManager {
     private val _selectedFarmId = MutableStateFlow<Int>(1)
     val selectedFarmId: StateFlow<Int> = _selectedFarmId.asStateFlow()
 
+    private val _biometricsIntervalDays = MutableStateFlow<Int>(15)
+    val biometricsIntervalDays: StateFlow<Int> = _biometricsIntervalDays.asStateFlow()
+
+    private val _waterMeasurementIntervalHours = MutableStateFlow<Int>(24)
+    val waterMeasurementIntervalHours: StateFlow<Int> = _waterMeasurementIntervalHours.asStateFlow()
+
+    fun setBiometricsIntervalDays(days: Int) {
+        if (days > 0) _biometricsIntervalDays.value = days
+    }
+
+    fun setWaterMeasurementIntervalHours(hours: Int) {
+        if (hours > 0) _waterMeasurementIntervalHours.value = hours
+    }
+
     fun setToken(newToken: String?) {
         _token.value = newToken
     }
