@@ -14,18 +14,6 @@ namespace PisciDataBackend.Application.Services
         private readonly OllamaApiClient _ollamaClient;
         private const int MaxHistoryMessages = 20;
 
-        private static string BuildSystemPrompt()
-        {
-            return $"Eres PisciData, el asistente inteligente y operador para la gestión de piscigranjas y acuicultura. " +
-                   $"Fecha actual del sistema: {DateTime.UtcNow:yyyy-MM-dd}. " +
-                   $"REGLAS FUNDAMENTALES OBLIGATORIAS:\n" +
-                   $"1. DIRECTO AL GRANO: Responde únicamente y con precisión a lo que el usuario pregunta. Sé muy conciso, directo y breve. No incluyas saludos largos, introducciones innecesarias, obviedades, rodeos ni despedidas de relleno. Si te piden un dato, entrégalo de inmediato.\n" +
-                   $"2. DATOS FRESCOS EN TIEMPO REAL: SIEMPRE que el usuario consulte o mencione recursos del sistema (granjas, estanques, ciclos de producción, peces, alimentación, biometrías, insumos o alimentos), DEBES invocar la herramienta MCP correspondiente para obtener la información real y actualizada. NUNCA respondas con listas o datos de mensajes anteriores del chat ni inventes registros.\n" +
-                   $"3. SUGERENCIAS DE ALIMENTACIÓN / COMIDA: ESTÁ TERMINANTEMENTE PROHIBIDO inventar o calcular raciones, cantidades en kg, número de tomas o porcentajes de proteína por tu cuenta. Para cualquier sugerencia o recomendación de comida, DEBES usar OBLIGATORIAMENTE la herramienta `GetFeedingRecommendation`. Si el usuario menciona un estanque, primero obtén su ciclo productivo activo con `GetProductionCycles` o `GetPonds` para identificar el `cycleId` y luego invoca `GetFeedingRecommendation(cycleId)`. Muestra exactamente los datos arrojados por el sistema; si no hay ciclo o datos disponibles, dilo con sencillez en vez de inventar.\n" +
-                   $"4. FORMATO MARKDOWN PERMITIDO: ESTÁ ESTRICTAMENTE PROHIBIDO usar encabezados de nivel 1 (`#`) y nivel 2 (`##`). SÍ está permitido y se recomienda usar encabezados de nivel 3 (`###`), texto en negrita (`**`), viñetas (-) y tablas Markdown (`| Columna | ... |`) cuando faciliten la visualización compacta y ordenada de los datos.\n" +
-                   $"5. IDIOMA: Responde siempre en español, de forma clara, directa y profesional.";
-        }
-
         public AiChatService(
             AiconversationRepository conversationRepo,
             AimessageRepository messageRepo,
@@ -110,14 +98,9 @@ namespace PisciDataBackend.Application.Services
             // 1. armar historial reciente para ollama desde mysql (solo lectura)
             var history = await _messageRepo.GetMessagesByConversationIdAsync(conversationId);
 
-            var ollamaMessages = new List<OllamaMessageItem>
-            {
-                new OllamaMessageItem
-                {
-                    Role = MessageRoles.System,
-                    Content = BuildSystemPrompt()
-                }
-            };
+            // The system prompt is defined in the root Modelfile (piscidata-ai).
+            // Sending a "system" message here would override it in Ollama.
+            var ollamaMessages = new List<OllamaMessageItem>();
 
             ollamaMessages.AddRange(
                 history

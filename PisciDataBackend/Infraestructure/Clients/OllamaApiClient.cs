@@ -18,6 +18,23 @@ namespace PisciDataBackend.Infraestructure.Clients
         private const string ChatEndpoint = "api/chat";
         private const string OpenAiChatEndpoint = "chat/completions";
 
+        // Kept as a normal user message at the end of the payload: a "system"
+        // message would replace the Modelfile prompt, and rules placed at the
+        // start of a long tool-call conversation tend to be ignored by 4B models.
+        private static string BuildFinalReminder() =>
+            $"REGLAS FINALES (fecha: {DateTime.UtcNow:yyyy-MM-dd}): " +
+            "responde en el idioma del usuario, solo lo que pregunta, breve y preciso; " +
+            "no uses encabezados Markdown de nivel 1 (#) ni de nivel 2 (##); " +
+            "usa únicamente los datos obtenidos por las herramientas, sin inventarlos.";
+
+        // The OpenAI-compatible provider has no Modelfile, so it needs its own
+        // system prompt. Keep these rules aligned with the root Modelfile.
+        private const string CloudSystemPrompt =
+            "Eres PisciData, asistente operativo de piscigranjas. " +
+            "Responde en el idioma del usuario, de forma breve, directa y precisa, solo lo que pregunta. " +
+            "Para datos del sistema usa las herramientas disponibles; nunca inventes registros ni cálculos de comida. " +
+            "No uses encabezados Markdown de nivel 1 (#) ni de nivel 2 (##); ###, negritas, viñetas y tablas son permitidos.";
+
         public OllamaApiClient(
             HttpClient httpClient,
             McpToolService mcpToolService,
@@ -58,12 +75,25 @@ namespace PisciDataBackend.Infraestructure.Clients
                      iteration <= _options.MaxToolIterations;
                      iteration++)
                 {
+                    var requestMessages = messages.DeepClone()!.AsArray();
+                    requestMessages.Add(new JsonObject
+                    {
+                        ["role"] = "user",
+                        ["content"] = BuildFinalReminder()
+                    });
+
                     var request = new JsonObject
                     {
                         ["model"] = _options.Model,
-                        ["messages"] = messages.DeepClone(),
+                        ["messages"] = requestMessages,
                         ["tools"] = tools.DeepClone(),
-                        ["stream"] = false
+                        ["stream"] = false,
+                        ["think"] = true,
+                        ["options"] = new JsonObject
+                        {
+                            ["num_ctx"] = 16384,
+                            ["num_predict"] = -1
+                        }
                     };
 
                     using var response = await _httpClient.PostAsJsonAsync(
@@ -94,8 +124,10 @@ namespace PisciDataBackend.Infraestructure.Clients
                             "Ollama devolvió una respuesta inválida.");
                     }
 
-                    // Keep the assistant response, including its tool calls.
-                    messages.Add(assistantMessage.DeepClone());
+                    // Keep the assistant response, including its tool calls, but drop prior thinking to save context.
+                    var assistantHistoryMessage = assistantMessage.DeepClone()!.AsObject();
+                    assistantHistoryMessage.Remove("thinking");
+                    messages.Add(assistantHistoryMessage);
 
                     var toolCalls =
                         assistantMessage["tool_calls"] as JsonArray;
@@ -108,8 +140,24 @@ namespace PisciDataBackend.Infraestructure.Clients
 
                         if (string.IsNullOrWhiteSpace(content))
                         {
+                            var doneReason = responseJson?["done_reason"]?.GetValue<string>();
+                            var promptTokens = responseJson?["prompt_eval_count"]?.GetValue<int>();
+                            var evalTokens = responseJson?["eval_count"]?.GetValue<int>();
+
+                            var details = new List<string>();
+                            if (!string.IsNullOrWhiteSpace(doneReason))
+                                details.Add($"done_reason: {doneReason}");
+                            if (promptTokens.HasValue)
+                                details.Add($"prompt_tokens: {promptTokens.Value}");
+                            if (evalTokens.HasValue)
+                                details.Add($"eval_tokens: {evalTokens.Value}");
+
+                            var detail = details.Count == 0
+                                ? string.Empty
+                                : $" ({string.Join(", ", details)})";
+
                             return (null,
-                                "Ollama devolvió una respuesta vacía.");
+                                $"Ollama devolvió una respuesta vacía{detail}.");
                         }
 
                         return (content, null);
@@ -182,15 +230,30 @@ namespace PisciDataBackend.Infraestructure.Clients
         {
             try
             {
-                var messages = new JsonArray();
+                var messages = new JsonArray
+                {
+                    new JsonObject
+                    {
+                        ["role"] = "system",
+                        ["content"] = CloudSystemPrompt
+                    }
+                };
                 foreach (var item in conversationMessages)
                 {
+                    if (string.Equals(item.Role, "system", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
                     messages.Add(new JsonObject
                     {
                         ["role"] = item.Role,
                         ["content"] = item.Content ?? string.Empty
                     });
                 }
+                messages.Add(new JsonObject
+                {
+                    ["role"] = "user",
+                    ["content"] = BuildFinalReminder()
+                });
 
                 var payload = new JsonObject
                 {

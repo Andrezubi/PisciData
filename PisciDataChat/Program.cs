@@ -74,13 +74,19 @@ async Task ConnectMcpAsync()
 await ConnectMcpAsync();
 
 // --- 2. Historial por sesión ------------------------------------------------
+// This path uses a raw model (llama-server), so it has no Modelfile SYSTEM prompt.
+// Keep these rules aligned with the SYSTEM section of the root Modelfile.
 const string SystemPrompt =
-    "Eres el asistente de PisciData, un sistema de gestión de piscigranjas. " +
-    "Responde siempre en español, de forma muy breve, directa y al grano, contestando solo lo que se pregunta. " +
-    "Para datos de granjas, estanques, ciclos productivos, biometrías o alimentación DEBES usar las herramientas disponibles; nunca inventes datos ni cálculos de comida. " +
-    "Para sugerencias de comida invoca siempre la herramienta de recomendación de alimentación. " +
-    "Formato: NO uses títulos # ni ##; puedes usar ###, negritas, viñetas y tablas Markdown cuando ayuden. " +
-    "Si una herramienta devuelve un error o no hay datos, explícalo con sencillez al usuario.";
+    "Eres PisciData, asistente operativo de piscigranjas. " +
+    "Responde en el idioma del usuario, de forma breve, directa y precisa, solo lo que pregunta, sin introducciones ni rodeos. " +
+    "Para datos del sistema usa siempre las herramientas disponibles; nunca inventes registros, datos ni cálculos de comida. " +
+    "Para recomendaciones de alimentación invoca siempre GetFeedingRecommendation. " +
+    "No uses encabezados Markdown de nivel 1 (#) ni de nivel 2 (##); ###, negritas, viñetas y tablas Markdown son permitidos. " +
+    "Si una herramienta falla o no hay datos, explícalo con sencillez.";
+
+const string FinalReminder =
+    "REGLAS FINALES: responde en el idioma del usuario, solo lo preguntado, breve y preciso; " +
+    "no uses encabezados # ni ##; usa solo datos de las herramientas, sin inventarlos.";
 
 var sessions = new ConcurrentDictionary<string, List<JsonNode>>();
 
@@ -107,10 +113,15 @@ app.MapPost("/api/chat", async (ChatRequest req, IHttpClientFactory f) =>
     {
         for (var i = 0; i < maxIter; i++)
         {
+            // Reminder goes last so the model reads it right before answering.
+            // It is added to the payload only, never to the persisted session.
+            var requestMessages = new JsonArray(history.Select(m => m.DeepClone()).ToArray());
+            requestMessages.Add(new JsonObject { ["role"] = "user", ["content"] = FinalReminder });
+
             var body = new JsonObject
             {
                 ["model"] = llmModel,
-                ["messages"] = new JsonArray(history.Select(m => m.DeepClone()).ToArray()),
+                ["messages"] = requestMessages,
                 ["tools"] = toolsForLlm.DeepClone(),
                 ["temperature"] = 0.3,
             };
