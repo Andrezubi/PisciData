@@ -1,388 +1,276 @@
-# Tasks.md — Implementación del módulo de Mortalidad (Frontend)
+# Tasks.md — Implementación de Pull to Refresh en PisciData
 
 ## Objetivo
 
-Implementar el sector de **Mortalidad** en el frontend de PisciData, permitiendo seleccionar un ciclo productivo, consultar su historial de mortalidad, visualizar estadísticas y registrar nuevos eventos mediante un formulario conectado correctamente al backend.
+Implementar la funcionalidad de **actualización manual mediante deslizamiento hacia abajo (Pull to Refresh)** en PisciData.
 
-El módulo debe permitir llevar un control claro de los peces perdidos durante el ciclo productivo, visualizar la evolución de la mortalidad y registrar los datos de manera confiable.
+El objetivo es permitir que el usuario actualice los datos de las pantallas deslizando el contenido hacia abajo, provocando que la aplicación vuelva a consultar la información al backend y muestre los registros más recientes.
 
-## Restricciones obligatorias
+La prioridad principal es implementar esta funcionalidad en la pantalla **Database**, incluyendo sus diferentes sectores y registros.
 
-- Trabajar exclusivamente en el proyecto Frontend.
-- No modificar ningún archivo del backend.
-- Revisar el backend para conocer los endpoints, DTOs, validaciones y reglas de negocio existentes.
-- Revisar la base de datos para identificar las tablas, campos, relaciones y restricciones reales de mortalidad.
-- No inventar endpoints, campos, datos ni reglas de negocio.
-- No utilizar información hardcodeada.
-- Toda la información debe obtenerse y guardarse a través del backend.
-- Mantener la arquitectura, tecnologías, librerías y convenciones actuales.
-- No romper funcionalidades existentes.
-- Implementar directamente la funcionalidad.
+Si la arquitectura actual lo permite, extender el comportamiento al resto de las pantallas de la aplicación sin modificar su diseño ni sus funcionalidades existentes.
 
----
+## 1. Restricciones obligatorias
 
-## 1. Análisis previo
+- Agregar exclusivamente la funcionalidad de actualización mediante Pull to Refresh.
+- No rediseñar ninguna pantalla.
+- No cambiar colores, tipografías, tamaños, márgenes, espaciados ni componentes visuales existentes.
+- No modificar la navegación.
+- No modificar la lógica de negocio.
+- No modificar el backend.
+- No cambiar endpoints ni contratos de API.
+- No eliminar ni reemplazar funcionalidades existentes.
+- No modificar formularios ni su funcionamiento.
+- No cambiar la estructura de la pantalla Database.
+- No utilizar datos hardcodeados.
+- No realizar consultas innecesarias o duplicadas.
+- Mantener la arquitectura y las tecnologías actuales del proyecto.
 
-Antes de realizar modificaciones:
-
-1. Revisar la estructura del frontend.
-2. Identificar el módulo de base de datos y su navegación.
-3. Revisar los módulos existentes de:
-   - Ciclos productivos.
-   - Cosecha.
-   - Estanques.
-   - Inventario.
-   - Calidad del agua.
-4. Revisar el backend para identificar los endpoints de mortalidad.
-5. Analizar los DTOs de entrada y salida.
-6. Revisar la base de datos y localizar la tabla de mortalidad.
-7. Identificar los campos y relaciones reales.
-8. Revisar cómo se manejan las solicitudes HTTP, autenticación, formularios, modales y estados de la interfaz.
-
-Implementar la funcionalidad utilizando los mecanismos existentes del proyecto.
-
-Si algún recurso necesario no existe en el backend, documentar la limitación sin modificar el backend ni inventar endpoints.
+La implementación debe ser mínima, localizada y compatible con el funcionamiento actual de PisciData.
 
 ---
 
-## 2. Crear el sector de Mortalidad
+## 2. Análisis previo
 
-Agregar una nueva sección denominada **Mortalidad** dentro del módulo de base de datos de PisciData.
+Antes de implementar:
 
-La pantalla debe integrarse visualmente con los sectores existentes.
+1. Revisar la tecnología utilizada por el proyecto.
+2. Identificar cómo se realizan actualmente las consultas al backend.
+3. Revisar cómo se administran los estados de las pantallas.
+4. Identificar los mecanismos actuales de carga y actualización de datos.
+5. Revisar la pantalla Database y todos sus sectores.
+6. Identificar cómo se actualizan actualmente los datos después de crear, modificar o eliminar registros.
+7. Revisar si existe alguna funcionalidad de actualización manual o Pull to Refresh que pueda reutilizarse.
 
-Debe permitir:
+Implementar la solución siguiendo los patrones existentes.
 
-1. Seleccionar el ciclo productivo.
-2. Consultar los datos del ciclo seleccionado.
-3. Visualizar el resumen de mortalidad.
-4. Consultar el historial de registros.
-5. Registrar nuevos eventos de mortalidad.
-
-La interfaz debe ser clara, organizada y fácil de utilizar.
-
----
-
-## 3. Selección del ciclo productivo
-
-Al ingresar a Mortalidad, cargar los ciclos disponibles desde el backend.
-
-Permitir que el usuario seleccione el ciclo sobre el que desea consultar o registrar mortalidad.
-
-Mostrar información que permita identificarlo, como:
-
-- Estanque.
-- Especie.
-- Fecha de inicio.
-- Estado del ciclo.
-- Cantidad de peces disponibles.
-- Otros datos relevantes que proporcione el backend.
-
-Implementar el selector utilizando componentes consistentes con el diseño actual de PisciData.
-
-### Comportamiento
-
-- Obtener ciclos reales desde el backend.
-- Mostrar carga mientras se realiza la consulta.
-- Mostrar un estado vacío cuando no existan ciclos disponibles.
-- Mostrar errores de consulta.
-- Permitir cambiar el ciclo seleccionado.
-- Actualizar toda la pantalla al cambiar de ciclo.
-- No mezclar registros de diferentes ciclos.
-- No permitir registrar mortalidad sin seleccionar un ciclo.
+No crear un sistema de actualización paralelo si el proyecto ya dispone de mecanismos que puedan reutilizarse.
 
 ---
 
-## 4. Información del ciclo seleccionado
+## 3. Implementación prioritaria: pantalla Database
 
-Una vez seleccionado el ciclo productivo, mostrar un resumen con sus datos.
+Implementar Pull to Refresh en la pantalla Database.
 
-Mostrar, si el backend los proporciona:
+El usuario debe poder deslizar hacia abajo desde el contenido de la pantalla para actualizar la información.
 
-- Nombre o código del estanque.
-- Especie.
-- Fecha de inicio.
-- Estado del ciclo.
-- Cantidad inicial de peces.
-- Cantidad actual de peces.
-- Peso promedio.
-- Edad del ciclo.
-- Otros datos útiles para contextualizar los registros de mortalidad.
+La funcionalidad debe aplicarse a todos los sectores de Database que consulten información del backend.
 
-Mantener la información compacta, organizada y fácil de interpretar.
-
----
-
-## 5. Indicadores y resumen de mortalidad
-
-Mostrar tarjetas o indicadores resumen de la mortalidad del ciclo seleccionado.
-
-Utilizar exclusivamente información proporcionada por el backend.
-
-Cuando estén disponibles, mostrar:
-
-- Total acumulado de peces muertos.
-- Número de eventos de mortalidad.
-- Porcentaje de mortalidad acumulada.
-- Fecha del último evento.
-- Cantidad actual de peces disponibles.
-- Información del último registro.
-- Otros indicadores existentes.
-
-### Consideraciones
-
-- Utilizar los cálculos del backend cuando estén disponibles.
-- No realizar cálculos que contradigan las reglas del backend.
-- No descontar mortalidad dos veces.
-- No modificar cantidades del ciclo directamente desde el frontend.
-- Mostrar los indicadores con etiquetas y unidades claras.
-
-El porcentaje de mortalidad debe mostrarse de manera comprensible y no debe generar errores cuando no existan registros.
-
----
-
-## 6. Historial de mortalidad
-
-Implementar una sección que permita visualizar todos los registros de mortalidad del ciclo seleccionado.
-
-Utilizar una lista, tarjetas o tabla según el diseño actual y las características del dispositivo.
-
-Mostrar los campos reales disponibles, por ejemplo:
-
-- Fecha del evento.
-- Cantidad de peces muertos.
-- Causa, si existe.
-- Observaciones.
-- Peso, si existe.
-- Otros datos registrados.
-
-### Comportamiento
-
-- Consultar los registros reales del backend.
-- Mostrar exclusivamente los registros del ciclo seleccionado.
-- Actualizar la lista cuando se cambie de ciclo.
-- Ordenar los registros según el criterio definido por el backend.
-- Mostrar un estado vacío cuando no existan registros.
-- Mostrar un indicador de carga.
-- Manejar errores.
-- Utilizar paginación si el backend la soporta y resulta necesaria.
-
-La información debe ser fácil de consultar, especialmente en dispositivos móviles.
-
----
-
-## 7. Formulario para registrar mortalidad
-
-Implementar un formulario funcional para registrar un nuevo evento de mortalidad.
-
-El formulario debe utilizar los campos reales de la tabla de mortalidad y el DTO que recibe el backend.
-
-### Campos
-
-Revisar la base de datos y determinar exactamente qué campos deben registrarse.
-
-Incluir todos los campos obligatorios y los campos opcionales relevantes.
-
-Dependiendo de la estructura real, podrían existir campos como:
-
-- Fecha de mortalidad.
-- Cantidad de peces muertos.
-- Causa.
-- Observaciones.
-- Otros campos definidos en el modelo.
-
-No asumir que todos estos campos existen.
-
-### Reglas del formulario
-
-- Asociar automáticamente el registro al ciclo productivo seleccionado.
-- No pedir información que ya se conoce del ciclo y que el backend obtiene mediante su identificador.
-- Respetar tipos de datos y restricciones.
-- Validar los campos obligatorios.
-- Validar las cantidades.
-- Validar las fechas.
-- Mostrar mensajes claros de validación.
-- Permitir cancelar.
-- Permitir guardar.
-- Evitar múltiples envíos accidentales.
-
-El formulario debe ser intuitivo, visualmente consistente y responsive.
-
----
-
-## 8. Envío al backend y registro
-
-Conectar el formulario con el endpoint real de registro de mortalidad.
-
-Al guardar:
-
-1. Validar los campos.
-2. Preparar el DTO correcto.
-3. Asociar el identificador del ciclo seleccionado.
-4. Enviar los datos con los nombres y tipos esperados.
-5. Utilizar la autenticación actual.
-6. Mostrar un estado de envío.
-7. Evitar envíos duplicados.
-8. Procesar correctamente la respuesta del backend.
-9. Confirmar el registro únicamente cuando la operación sea exitosa.
-10. Mostrar errores de validación o persistencia de manera clara.
-
-No simular registros exitosos.
-
----
-
-## 9. Actualización después de registrar
-
-Cuando el backend confirme el registro:
-
-- Cerrar el formulario o modal.
-- Actualizar el historial de mortalidad.
-- Actualizar el total acumulado.
-- Actualizar el número de eventos.
-- Actualizar el porcentaje de mortalidad, si está disponible.
-- Actualizar la cantidad de peces restantes, si el backend proporciona el dato.
-- Mantener seleccionado el ciclo actual.
-- Evitar que el registro aparezca duplicado.
-- Refrescar la información sin tener que abandonar la pantalla.
-
-Utilizar la estrategia de actualización de datos que ya esté implementada en el frontend.
-
----
-
-## 10. Validaciones y manejo de errores
-
-Implementar validaciones basadas en las reglas reales del backend.
-
-Considerar:
-
-- Ciclo productivo seleccionado.
-- Campos obligatorios.
-- Cantidad de peces muertos válida.
-- Cantidad no superior a los peces disponibles, si corresponde.
-- Fecha válida.
-- Formatos permitidos.
-- Restricciones de texto.
-- Errores de autenticación.
-- Errores de conexión.
-- Errores de validación del backend.
-- Errores inesperados.
-
-Cuando el backend rechace un registro, mostrar el motivo y permitir corregirlo.
-
-No ocultar los errores ni mostrar mensajes de éxito falsos.
-
----
-
-## 11. Estados de interfaz
-
-Implementar correctamente los estados de la pantalla.
-
-### Carga
-
-Mostrar indicadores mientras se cargan:
+Revisar los sectores existentes, incluyendo:
 
 - Ciclos productivos.
-- Información del ciclo.
-- Historial de mortalidad.
-- Resumen.
-- Registro de un evento.
+- Estanques.
+- Inventario.
+- Calidad del agua.
+- Cosecha.
+- Mortalidad.
 
-### Estado vacío
+Si existen otros sectores dentro de Database, incluirlos también.
 
-Mostrar mensajes claros cuando:
+### Comportamiento esperado
 
-- No existan ciclos disponibles.
-- El ciclo no tenga mortalidad registrada.
-- No haya información disponible para determinados indicadores.
+Cuando el usuario deslice hacia abajo:
 
-El usuario debe comprender qué significa el estado vacío.
+1. Detectar el gesto de actualización.
+2. Mostrar el indicador de carga correspondiente.
+3. Ejecutar nuevamente las consultas necesarias al backend.
+4. Obtener los datos más recientes.
+5. Actualizar los estados de la interfaz.
+6. Mostrar la información actualizada.
+7. Finalizar el indicador de carga.
 
-### Error
+El usuario debe permanecer en la misma pantalla y en el mismo sector.
 
-Mostrar mensajes apropiados cuando:
-
-- Falle la consulta de ciclos.
-- Falle la consulta del historial.
-- Falle el resumen.
-- Falle el registro.
-- Exista un error de conexión o validación.
-
-### Éxito
-
-Confirmar claramente cuando un registro se haya guardado correctamente.
+No debe ser necesario salir de Database y volver a ingresar para visualizar los registros nuevos.
 
 ---
 
-## 12. Diseño visual y responsive
+## 4. Actualización de datos después de registrar información
 
-Mantener la identidad visual de PisciData.
+La funcionalidad debe permitir que el usuario visualice nuevos registros después de guardarlos.
 
-La pantalla debe adaptarse correctamente a:
+Ejemplos:
 
-- Celulares pequeños.
-- Celulares estándar.
-- Celulares grandes.
-- Tablets.
-- Escritorio, si está soportado.
+- Registrar un nuevo ciclo productivo y actualizar la pantalla para visualizarlo.
+- Registrar un nuevo estanque y actualizar su listado.
+- Registrar un nuevo elemento de inventario y visualizarlo.
+- Registrar una nueva medición de calidad del agua y consultar el nuevo registro.
+- Registrar una cosecha y actualizar su historial.
+- Registrar un evento de mortalidad y actualizar sus datos.
 
-Evitar:
+Al realizar Pull to Refresh, el sistema debe volver a consultar la información real del backend.
 
-- Desbordamientos horizontales.
-- Tablas ilegibles en móviles.
-- Tarjetas excesivamente grandes.
-- Formularios cortados.
-- Botones difíciles de presionar.
-- Modales que no puedan desplazarse.
-- Campos tapados por el teclado.
-- Espacios innecesarios.
+No utilizar datos almacenados previamente como si fueran información actualizada.
 
-Priorizar una organización visual clara mediante tarjetas resumen, historial ordenado y un formulario cómodo.
+### Importante
+
+La actualización manual debe complementar el mecanismo de actualización que ya existe después de guardar un formulario.
+
+No reemplazar ni eliminar las actualizaciones automáticas que actualmente funcionan.
 
 ---
 
-## 13. Integración con PisciData
+## 5. Actualización de información según el sector seleccionado
 
-- Integrar el sector con la navegación actual.
-- Mantener consistencia con los demás módulos de base de datos.
-- Reutilizar componentes existentes.
-- Reutilizar el sistema de autenticación y conexión al backend.
-- Mantener los estilos y la identidad visual.
-- No modificar módulos que no sean necesarios para la integración.
-- No duplicar código o componentes existentes.
+La actualización debe respetar el contexto de la pantalla.
+
+Por ejemplo:
+
+- Si el usuario está consultando las cosechas de un ciclo, actualizar las cosechas de ese ciclo.
+- Si está consultando la mortalidad de un ciclo, actualizar los registros correspondientes.
+- Si está consultando un estanque, actualizar la información de ese estanque.
+- Si está consultando los ciclos productivos, actualizar el listado de ciclos.
+
+Si un sector depende de un ciclo productivo seleccionado, conservar la selección actual durante la actualización.
+
+No reiniciar innecesariamente los filtros, formularios, pestañas o selecciones del usuario.
+
+No cambiar automáticamente de sector después de actualizar.
 
 ---
 
-## 14. Criterios de finalización
+## 6. Indicador visual de actualización
 
-La implementación se considerará terminada cuando:
+Agregar el indicador de Pull to Refresh utilizando el componente o mecanismo compatible con la tecnología actual.
 
-- El sector Mortalidad esté integrado en la aplicación.
-- Se carguen ciclos productivos reales.
-- Se pueda seleccionar un ciclo.
-- Se muestre correctamente la información del ciclo.
-- Se visualice el historial de mortalidad.
-- Se muestren los indicadores correspondientes.
-- Se pueda registrar un evento de mortalidad.
-- El formulario utilice los campos reales de la base de datos.
-- Los datos se envíen correctamente al backend.
-- El registro se guarde realmente.
-- La pantalla se actualice después del registro.
-- Los errores y estados vacíos estén correctamente manejados.
-- La interfaz sea responsive.
-- No se haya modificado ningún archivo del backend.
-- No se utilicen datos ficticios ni hardcodeados.
+El indicador debe:
+
+- Aparecer cuando el usuario inicia una actualización.
+- Mostrar que los datos están siendo consultados.
+- Desaparecer cuando finaliza la operación.
+- Mantenerse visualmente discreto.
+- Respetar el estilo original de PisciData.
+- No modificar permanentemente la distribución de la pantalla.
+
+No agregar botones adicionales ni cambiar la interfaz para incorporar esta funcionalidad.
+
+---
+
+## 7. Manejo de errores
+
+Si ocurre un error durante la actualización:
+
+- Mantener los últimos datos válidos disponibles.
+- No vaciar la pantalla innecesariamente.
+- Finalizar correctamente el estado de carga.
+- Mostrar un mensaje de error utilizando el sistema de notificaciones existente.
+- Permitir que el usuario vuelva a intentar actualizar.
+
+Si una consulta falla, no presentar datos incompletos como si toda la actualización hubiera sido exitosa.
+
+Manejar correctamente los errores de conexión, autenticación y respuestas del backend.
+
+---
+
+## 8. Evitar problemas de actualización
+
+Implementar la funcionalidad evitando:
+
+- Consultas duplicadas.
+- Múltiples actualizaciones simultáneas innecesarias.
+- Actualizaciones que se ejecuten al entrar a la pantalla sin que corresponda.
+- Reinicios innecesarios de la interfaz.
+- Pérdida de filtros o selecciones.
+- Pérdida de información escrita en formularios.
+- Parpadeos de la pantalla.
+- Bloqueos de la interacción.
+- Indicadores de carga que permanezcan activos indefinidamente.
+
+Si el usuario inicia varias actualizaciones rápidamente, controlar las solicitudes para evitar operaciones simultáneas innecesarias.
+
+Respetar el ciclo de vida de los componentes y cancelar o ignorar resultados de consultas cuando corresponda.
+
+---
+
+## 9. Extensión al resto de las pantallas
+
+Después de completar y probar Database, evaluar si es posible incorporar Pull to Refresh en las demás pantallas que muestran información dinámica.
+
+Por ejemplo:
+
+- Dashboard.
+- Perfil, si presenta información consultada del backend.
+- Pantallas de tareas.
+- Otras pantallas que muestren listados o registros.
+
+Esta extensión es secundaria.
+
+Si requiere modificar demasiados componentes o alterar el comportamiento actual, priorizar únicamente Database.
+
+No implementar Pull to Refresh en pantallas donde no tenga sentido, como formularios de registro o pantallas estáticas.
+
+---
+
+## 10. Pruebas obligatorias
+
+Realizar las siguientes pruebas:
+
+### Database
+
+- Entrar a Database.
+- Seleccionar cada sector.
+- Deslizar hacia abajo.
+- Verificar que aparezca el indicador de actualización.
+- Comprobar que se realicen nuevamente las consultas necesarias.
+- Verificar que se muestren los datos más recientes.
+- Comprobar que se conserve el sector seleccionado.
+
+### Registros nuevos
+
+- Registrar un nuevo ciclo productivo.
+- Volver al listado correspondiente.
+- Ejecutar Pull to Refresh.
+- Verificar que aparezca el nuevo registro.
+
+Repetir el procedimiento para los demás sectores que permitan crear registros.
+
+### Errores
+
+- Probar una actualización sin conexión.
+- Probar una respuesta de error del backend.
+- Verificar que los datos anteriores no desaparezcan innecesariamente.
+- Comprobar que el indicador de carga finalice.
+- Intentar actualizar nuevamente.
+
+### Integridad de la interfaz
+
+- Verificar que los formularios sigan funcionando.
+- Comprobar que los filtros y selecciones se conserven.
+- Verificar que la navegación no cambie.
+- Comprobar que no existan modificaciones visuales no solicitadas.
+
+---
+
+## 11. Criterios de finalización
+
+La tarea estará terminada cuando:
+
+- Pull to Refresh funcione en Database.
+- Se pueda actualizar cada sector que consulta datos.
+- Las consultas vuelvan a obtener información del backend.
+- Los nuevos registros aparezcan después de actualizar.
+- Se conserve el sector y contexto seleccionado.
+- Se muestren indicadores de carga.
+- Se manejen correctamente los errores.
+- No se generen consultas duplicadas innecesarias.
+- La funcionalidad existente después de guardar registros siga funcionando.
+- La interfaz conserve exactamente su diseño original.
+- No se hayan modificado otras funcionalidades de la aplicación.
+- La extensión al resto de pantallas se haya realizado únicamente si es compatible y no introduce cambios adicionales.
 
 ## Entrega final
 
-Al finalizar, proporcionar un resumen indicando:
+Al terminar, informar:
 
-- Archivos modificados y creados.
-- Componentes implementados.
-- Endpoints utilizados.
-- DTOs utilizados.
-- Campos del formulario.
-- Funcionalidades completadas.
-- Pruebas realizadas.
-- Problemas encontrados o recursos faltantes del backend.
+- Archivos modificados.
+- Componentes donde se implementó Pull to Refresh.
+- Sectores de Database cubiertos.
+- Cómo se ejecuta la actualización de datos.
+- Cómo se manejan los errores.
+- Si se extendió a otras pantallas.
+- Pruebas realizadas y resultados.
+- Cualquier limitación encontrada.
 
-Implementar directamente la funcionalidad en el frontend.
+**Implementar directamente la funcionalidad en el proyecto. No realizar cambios adicionales fuera del alcance solicitado.**
+
+La prioridad es que el usuario pueda deslizar hacia abajo en Database y obtener los datos más recientes sin salir de la pantalla, manteniendo intacto el diseño y el funcionamiento actual de PisciData.
