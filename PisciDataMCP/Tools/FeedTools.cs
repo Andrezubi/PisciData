@@ -94,4 +94,29 @@ public class FeedTools
 
         return await _apiClient.PostAsync("Feeds", payload, authorization);
     }
+
+    [McpServerTool]
+    [Description("Actualiza el stock (en kg) de un alimento existente, ya sea estableciendo una nueva cantidad exacta (newQuantity) o sumando/restando una variación (delta, positivo para aumentar o negativo para disminuir).")]
+    public async Task<string> AdjustFeedStock(
+        [Description("ID numérico del alimento")] int id,
+        [Description("Nueva cantidad exacta de stock en kg (opcional si se usa delta)")] decimal? newQuantity,
+        [Description("Variación de stock en kg: positivo para aumentar, negativo para disminuir (opcional si se usa newQuantity)")] decimal? delta,
+        RequestContext<CallToolRequestParams> context)
+    {
+        var authorization = GetAuthorization(context);
+
+        if (authorization is null)
+            return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
+
+        if (!newQuantity.HasValue && !delta.HasValue)
+            return "{\"error\":\"Debe especificar newQuantity o delta.\"}";
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            newQuantity,
+            delta
+        });
+
+        return await _apiClient.PatchAsync($"Feeds/{id}/stock", payload, authorization);
+    }
 }

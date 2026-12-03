@@ -2,6 +2,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using PisciDataMCP.Clients;
 using System.ComponentModel;
+using System.Text.Json;
 
 namespace PisciDataMCP.Tools;
 
@@ -63,5 +64,33 @@ public class FarmTools
             return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
 
         return await _apiClient.GetAsync($"Farms/{id}", authorization);
+    }
+
+    [McpServerTool]
+    [Description("Crea una nueva granja piscícola para el usuario autenticado.")]
+    public async Task<string> CreateFarm(
+        [Description("Nombre de la granja")] string name,
+        [Description("Descripción opcional")] string? description,
+        [Description("Dirección o ubicación opcional")] string? address,
+        [Description("Latitud opcional")] decimal? latitude,
+        [Description("Longitud opcional")] decimal? longitude,
+        RequestContext<CallToolRequestParams> context)
+    {
+        var authorization = GetAuthorization(context);
+
+        if (authorization is null)
+            return "{\"error\":\"No se recibió la autenticación de la sesión.\"}";
+
+        var payload = JsonSerializer.Serialize(new
+        {
+            ownerUserId = 0,
+            name,
+            description,
+            address,
+            latitude,
+            longitude
+        });
+
+        return await _apiClient.PostAsync("Farms", payload, authorization);
     }
 }

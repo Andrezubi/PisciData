@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using PisciDataBackend.Application.DTOs;
 using PisciDataBackend.Application.Services;
@@ -22,6 +23,26 @@ namespace PisciDataBackend.Controllers
             return Ok(biometrics);
         }
 
+        [HttpGet("cycle/{cycleId:int}")]
+        public async Task<ActionResult<IEnumerable<BiometricDto>>> GetByCycle(int cycleId)
+        {
+            var biometrics = await _biometricService.GetByCycleAsync(cycleId);
+            if (biometrics == null)
+                return NotFound(new { message = "El ciclo productivo no existe." });
+
+            return Ok(biometrics);
+        }
+
+        [HttpGet("cycle/{cycleId:int}/context")]
+        public async Task<ActionResult<BiometricCycleContextDto>> GetCycleContext(int cycleId)
+        {
+            var context = await _biometricService.GetCycleContextAsync(cycleId);
+            if (context == null)
+                return NotFound(new { message = "El ciclo productivo no existe." });
+
+            return Ok(context);
+        }
+
         [HttpGet("{id}")]
         public async Task<ActionResult<BiometricDto>> GetById(int id)
         {
@@ -35,7 +56,8 @@ namespace PisciDataBackend.Controllers
         [HttpPost]
         public async Task<ActionResult<BiometricDto>> Create([FromBody] CreateBiometricDto dto)
         {
-            var (created, errors) = await _biometricService.CreateAsync(dto);
+            TryGetUserId(out var userId);
+            var (created, errors) = await _biometricService.CreateAsync(dto, userId > 0 ? userId : null);
             if (errors.Count > 0)
                 return BadRequest(errors);
 
@@ -63,6 +85,12 @@ namespace PisciDataBackend.Controllers
                 return NotFound();
 
             return NoContent();
+        }
+
+        private bool TryGetUserId(out int userId)
+        {
+            var claim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+            return int.TryParse(claim, out userId);
         }
     }
 }

@@ -40,4 +40,10 @@ namespace PisciDataBackend.Application.DTOs
         public decimal? StockKg { get; set; }
         public decimal? MinimumStockKg { get; set; }
     }
+
+    public class AdjustStockDto
+    {
+        public decimal? NewQuantity { get; set; }
+        public decimal? Delta { get; set; }
+    }
 }

@@ -134,9 +134,12 @@ builder.Services.AddScoped<FeedRepository>();
 builder.Services.AddScoped<SupplyRepository>();
 builder.Services.AddScoped<BiometricRepository>();
 builder.Services.AddScoped<BiometricssampleRepository>();
+builder.Services.AddScoped<HarvestRepository>();
+builder.Services.AddScoped<MortalityRepository>();
 builder.Services.AddScoped<AiconversationRepository>();
 builder.Services.AddScoped<AimessageRepository>();
 builder.Services.AddScoped<TaskRepository>();
+builder.Services.AddScoped<WaterQualityRepository>();
 
 // Services
 builder.Services.AddScoped<FarmService>();
@@ -148,9 +151,12 @@ builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<SupplyService>();
 builder.Services.AddScoped<BiometricService>();
 builder.Services.AddScoped<BiometricssampleService>();
+builder.Services.AddScoped<HarvestService>();
+builder.Services.AddScoped<MortalityService>();
 builder.Services.AddScoped<AiChatService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<WaterQualityService>();
 
 
 
