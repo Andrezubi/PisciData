@@ -1,6 +1,7 @@
 package ucb.piscidata.database.data.service
 
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -200,5 +201,26 @@ class WaterQualityService {
         } catch (_: Exception) {
             fallback
         }
+    }
+
+    suspend fun deleteWaterQuality(id: Int): Result<Unit> {
+        val token = sessionManager.token.value
+        var lastError: Exception? = null
+        for (url in RemoteBackendConfig.urlsFor("/api/WaterQuality/$id")) {
+            try {
+                val response = client.delete(url) {
+                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                }
+                if (response.status.value in 200..299 || response.status.value == 204) {
+                    return Result.success(Unit)
+                }
+                if (response.status.value in 400..499) {
+                    return Result.failure(Exception("No se pudo eliminar la medición (HTTP ${response.status.value})"))
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        return Result.failure(lastError ?: Exception("No se pudo eliminar la medición de agua"))
     }
 }

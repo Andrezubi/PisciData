@@ -31,6 +31,7 @@ import ucb.piscidata.tasks.domain.model.TaskPriority
 import ucb.piscidata.tasks.presentation.viewmodel.TaskEvent
 import ucb.piscidata.tasks.presentation.viewmodel.TaskFilter
 import ucb.piscidata.tasks.presentation.viewmodel.TaskViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
 import ucb.piscidata.ui.components.DeleteIcon
 import ucb.piscidata.ui.components.FarmSelectorHeader
 import ucb.piscidata.ui.components.PlusIcon
@@ -45,6 +46,7 @@ fun TasksScreen(
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
+    var taskToDelete by remember { mutableStateOf<ucb.piscidata.tasks.domain.model.TaskModel?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(TaskEvent.LoadTasks)
@@ -371,7 +373,7 @@ fun TasksScreen(
                                 }
 
                                 Surface(
-                                    onClick = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) },
+                                    onClick = { taskToDelete = task },
                                     color = Color.Transparent,
                                     shape = CircleShape,
                                     modifier = Modifier.size(30.dp)
@@ -406,6 +408,19 @@ fun TasksScreen(
                 Text("Nueva tarea", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         )
+
+        if (taskToDelete != null) {
+            val target = taskToDelete!!
+            ConfirmDeleteDialog(
+                title = "Eliminar tarea",
+                message = "¿Deseas eliminar la tarea «${target.title}»?",
+                onConfirm = {
+                    viewModel.emitEvent(TaskEvent.DeleteTask(target.id))
+                    taskToDelete = null
+                },
+                onDismiss = { taskToDelete = null }
+            )
+        }
 
         if (state.showAddDialog) {
             AlertDialog(

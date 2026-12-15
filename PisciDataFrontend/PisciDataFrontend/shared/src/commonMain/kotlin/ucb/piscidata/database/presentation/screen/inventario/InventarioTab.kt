@@ -5,9 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,16 +17,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import ucb.piscidata.database.data.service.InventoryService
 import ucb.piscidata.database.domain.model.InvCategory
+import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
+import ucb.piscidata.ui.components.DeleteIcon
 
 @Composable
 fun InventarioTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel
+    viewModel: DatabaseViewModel,
+    inventoryService: InventoryService = koinInject()
 ) {
+    val scope = rememberCoroutineScope()
+    var itemToDelete by remember { mutableStateOf<InvItem?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
     val filtered = state.inventory.filter {
         state.searchQuery.isBlank() ||
             it.name.contains(state.searchQuery, true) ||
@@ -167,38 +178,53 @@ fun InventarioTab(
                                 color = if (isLowStock) Color(0xFFDC2626) else Color(0xFF64748B)
                             )
 
-                            // Control táctil de ajuste rápido (- / +)
-                            Surface(
-                                color = Color(0xFFF8FAFC),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clickable {
-                                                if (item.qty > 0) {
-                                                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+                                // Control táctil de ajuste rápido (- / +)
+                                Surface(
+                                    color = Color(0xFFF8FAFC),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clickable {
+                                                    if (item.qty > 0) {
+                                                        viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+                                        }
+                                        VerticalDivider(
+                                            modifier = Modifier.height(18.dp),
+                                            color = Color(0xFFE2E8F0)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clickable {
+                                                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1))
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1577C8))
+                                        }
                                     }
-                                    VerticalDivider(
-                                        modifier = Modifier.height(18.dp),
-                                        color = Color(0xFFE2E8F0)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clickable {
-                                                viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1))
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1577C8))
+                                }
+                                Surface(
+                                    onClick = { itemToDelete = item },
+                                    color = Color(0xFFFEF2F2),
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        DeleteIcon(Color(0xFFEF4444), modifier = Modifier.size(15.dp))
                                     }
                                 }
                             }
@@ -207,5 +233,24 @@ fun InventarioTab(
                 }
             }
         }
+    }
+
+    if (itemToDelete != null) {
+        val target = itemToDelete!!
+        ConfirmDeleteDialog(
+            title = "Eliminar del inventario",
+            message = "¿Seguro que deseas eliminar «${target.name}» del inventario?",
+            isDeleting = isDeleting,
+            onConfirm = {
+                isDeleting = true
+                scope.launch {
+                    inventoryService.deleteInventoryItem(target.id)
+                    isDeleting = false
+                    itemToDelete = null
+                    viewModel.emitEvent(DatabaseEvent.LoadData)
+                }
+            },
+            onDismiss = { itemToDelete = null }
+        )
     }
 }

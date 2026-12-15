@@ -1,6 +1,7 @@
 package ucb.piscidata.database.data.service
 
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -118,6 +119,29 @@ class ProductionCycleService {
     }
 
     suspend fun deleteCiclo(id: String): Result<Unit> {
+        val token = sessionManager.token.value
+        val numericId = loadedCiclos.find { it.id == id }?.numericId
+            ?: id.replace("CP-2026-", "").toIntOrNull()
+        if (numericId != null) {
+            var lastError: Exception? = null
+            for (url in RemoteBackendConfig.urlsFor("/api/productioncycles/$numericId")) {
+                try {
+                    val response = client.delete(url) {
+                        if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    }
+                    if (response.status.value in 200..299 || response.status.value == 204) {
+                        loadedCiclos.removeAll { it.id == id }
+                        return Result.success(Unit)
+                    }
+                    if (response.status.value in 400..499) {
+                        return Result.failure(Exception("No se pudo eliminar el ciclo (HTTP ${response.status.value})"))
+                    }
+                } catch (e: Exception) {
+                    lastError = e
+                }
+            }
+            return Result.failure(lastError ?: Exception("No se pudo conectar al servidor para eliminar el ciclo"))
+        }
         loadedCiclos.removeAll { it.id == id }
         return Result.success(Unit)
     }

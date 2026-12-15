@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +21,8 @@ import ucb.piscidata.database.domain.model.WaterParameterStatus
 import ucb.piscidata.database.domain.model.WaterQualityRecord
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
+import ucb.piscidata.ui.components.DeleteIcon
 
 @Composable
 fun WaterQualityTab(
@@ -31,6 +34,8 @@ fun WaterQualityTab(
     var measurements by remember { mutableStateOf<List<WaterQualityRecord>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var isCreating by remember { mutableStateOf(false) }
+    var recordToDelete by remember { mutableStateOf<WaterQualityRecord?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
 
     fun loadData() {
         isLoading = true
@@ -216,12 +221,27 @@ fun WaterQualityTab(
                                         color = Color(0xFF5A7584)
                                     )
                                 }
-                                Text(
-                                    text = "${record.measurementDate} • ${record.measurementTime.take(5)}",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF6B818B)
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${record.measurementDate} • ${record.measurementTime.take(5)}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF6B818B)
+                                    )
+                                    Surface(
+                                        onClick = { recordToDelete = record },
+                                        color = Color(0xFFFEF2F2),
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            DeleteIcon(Color(0xFFEF4444), modifier = Modifier.size(13.dp))
+                                        }
+                                    }
+                                }
                             }
 
                             // Parameters Grid / Row chips
@@ -250,6 +270,25 @@ fun WaterQualityTab(
                 }
             }
         }
+    }
+
+    if (recordToDelete != null) {
+        val target = recordToDelete!!
+        ConfirmDeleteDialog(
+            title = "Eliminar medición de agua",
+            message = "¿Deseas eliminar el control de calidad de agua del ${target.measurementDate} (${target.pondCode})?",
+            isDeleting = isDeleting,
+            onConfirm = {
+                isDeleting = true
+                coroutineScope.launch {
+                    waterQualityService.deleteWaterQuality(target.id)
+                    isDeleting = false
+                    recordToDelete = null
+                    loadData()
+                }
+            },
+            onDismiss = { recordToDelete = null }
+        )
     }
 }
 

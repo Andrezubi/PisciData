@@ -10,6 +10,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +28,7 @@ import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
 import ucb.piscidata.database.presentation.viewmodel.DbView
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
 import ucb.piscidata.ui.components.DeleteIcon
 import ucb.piscidata.ui.components.EditIcon
 
@@ -38,6 +43,7 @@ fun CiclosTab(
             it.especie.contains(state.searchQuery, true) ||
             it.id.contains(state.searchQuery, true)
     }
+    var cicloToDelete by remember { mutableStateOf<ucb.piscidata.database.domain.model.CicloRecord?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (filtered.isEmpty()) {
@@ -239,7 +245,7 @@ fun CiclosTab(
                                         }
                                     }
                                     Surface(
-                                        onClick = { viewModel.emitEvent(DatabaseEvent.DeleteCiclo(ciclo.id)) },
+                                        onClick = { cicloToDelete = ciclo },
                                         color = Color(0xFFFEF2F2),
                                         shape = CircleShape,
                                         modifier = Modifier.size(32.dp)
@@ -254,6 +260,19 @@ fun CiclosTab(
                     }
                 }
             }
+        }
+
+        if (cicloToDelete != null) {
+            val target = cicloToDelete!!
+            ConfirmDeleteDialog(
+                title = "Eliminar ciclo",
+                message = "¿Seguro que deseas eliminar permanentemente el ciclo ${target.id} (${target.estanque})? Esta acción no se puede deshacer.",
+                onConfirm = {
+                    viewModel.emitEvent(DatabaseEvent.DeleteCiclo(target.id))
+                    cicloToDelete = null
+                },
+                onDismiss = { cicloToDelete = null }
+            )
         }
 
         if (state.cycleToFinalize != null) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +24,8 @@ import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.presentation.screen.components.InfoRow
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
+import ucb.piscidata.ui.components.DeleteIcon
 
 @Composable
 fun BiometriaTab(
@@ -37,6 +40,8 @@ fun BiometriaTab(
 
     var biometrics by remember { mutableStateOf<List<BiometricRecord>>(emptyList()) }
     var isLoadingBiometrics by remember { mutableStateOf(false) }
+    var biometricToDelete by remember { mutableStateOf<BiometricRecord?>(null) }
+    var isDeletingBiometric by remember { mutableStateOf(false) }
     var expandedBiometricIds by remember { mutableStateOf<Set<Int>>(emptySet()) }
 
     fun loadBiometrics(ciclo: CicloRecord) {
@@ -193,18 +198,33 @@ fun BiometriaTab(
                                         fontWeight = FontWeight.Bold,
                                         color = Color(0xFF0B2B3B)
                                     )
-                                    if (!bio.healthStatus.isNullOrBlank()) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (!bio.healthStatus.isNullOrBlank()) {
+                                            Surface(
+                                                color = Color(0xFFEAF3FC),
+                                                shape = RoundedCornerShape(10.dp)
+                                            ) {
+                                                Text(
+                                                    text = bio.healthStatus,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFF1577C8)
+                                                )
+                                            }
+                                        }
                                         Surface(
-                                            color = Color(0xFFEAF3FC),
-                                            shape = RoundedCornerShape(10.dp)
+                                            onClick = { biometricToDelete = bio },
+                                            color = Color(0xFFFEF2F2),
+                                            shape = CircleShape,
+                                            modifier = Modifier.size(28.dp)
                                         ) {
-                                            Text(
-                                                text = bio.healthStatus,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFF1577C8)
-                                            )
+                                            Box(contentAlignment = Alignment.Center) {
+                                                DeleteIcon(Color(0xFFEF4444), modifier = Modifier.size(13.dp))
+                                            }
                                         }
                                     }
                                 }
@@ -294,6 +314,24 @@ fun BiometriaTab(
                     }
                 }
             }
+        }
+        if (biometricToDelete != null) {
+            val target = biometricToDelete!!
+            ConfirmDeleteDialog(
+                title = "Eliminar biometría",
+                message = "¿Deseas eliminar la biometría del ${target.measurementDate}?",
+                isDeleting = isDeletingBiometric,
+                onConfirm = {
+                    isDeletingBiometric = true
+                    coroutineScope.launch {
+                        biometricService.deleteBiometric(target.id)
+                        isDeletingBiometric = false
+                        biometricToDelete = null
+                        loadBiometrics(ciclo)
+                    }
+                },
+                onDismiss = { biometricToDelete = null }
+            )
         }
         return
     }
