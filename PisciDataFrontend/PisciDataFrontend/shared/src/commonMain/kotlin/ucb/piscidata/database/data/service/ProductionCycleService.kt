@@ -8,6 +8,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.Serializable
 import org.koin.mp.KoinPlatform
 import ucb.piscidata.data.remote.ApiClient
 import ucb.piscidata.data.remote.RemoteBackendConfig
@@ -18,6 +19,14 @@ import ucb.piscidata.database.data.mapper.toRecord
 import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.model.SpeciesModel
 import ucb.piscidata.session.SessionManager
+import ucb.piscidata.util.DateTimeUtil
+
+@Serializable
+private data class SpeciesResponseDto(
+    val id: Int,
+    val commonName: String,
+    val scientificName: String? = null
+)
 
 class ProductionCycleService {
     private val client = ApiClient.client
@@ -92,7 +101,7 @@ class ProductionCycleService {
 
     suspend fun finalizeProductionCycle(cycleId: Int, pondId: Int, speciesId: Int, startDate: String): Result<Unit> {
         val token = sessionManager.token.value
-        val today = "2026-11-05"
+        val today = DateTimeUtil.todayIsoDate()
         val dto = UpdateProductionCycleRequestDto(
             pondId = pondId,
             speciesId = speciesId,
@@ -131,6 +140,23 @@ class ProductionCycleService {
     }
 
     suspend fun getSpecies(): Result<List<SpeciesModel>> {
+        val token = sessionManager.token.value
+        val paths = listOf("/api/Species", "/api/species")
+        for (path in paths) {
+            for (url in RemoteBackendConfig.urlsFor(path)) {
+                try {
+                    val response = client.get(url) {
+                        if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    }
+                    if (response.status.value in 200..299) {
+                        val dtos: List<SpeciesResponseDto> = response.body()
+                        if (dtos.isNotEmpty()) {
+                            return Result.success(dtos.map { SpeciesModel(it.id, it.commonName) })
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+        }
         return Result.success(
             listOf(
                 SpeciesModel(1, "Tilapia nilótica"),

@@ -14,11 +14,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.farm.presentation.components.PlatformMapPickerDialog
 import ucb.piscidata.farm.presentation.components.rememberCurrentLocationRequester
 import ucb.piscidata.farm.presentation.viewmodel.RegisterFarmEvent
 import ucb.piscidata.farm.presentation.viewmodel.RegisterFarmViewModel
+import ucb.piscidata.ui.components.FloatingNotificationBanner
+import ucb.piscidata.ui.components.PisciDataLogo
 
 @Composable
 fun RegisterFarmScreen(
@@ -29,6 +32,15 @@ fun RegisterFarmScreen(
     onFarmRegisteredSuccess: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    var bannerMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.error) {
+        bannerMessage = state.error
+        if (state.error != null) {
+            delay(5000)
+            bannerMessage = null
+        }
+    }
 
     LaunchedEffect(userId, phone, pass) {
         viewModel.emitEvent(RegisterFarmEvent.Init(userId, phone, pass))
@@ -89,12 +101,18 @@ fun RegisterFarmScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "PisciData",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF0B2B3B)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PisciDataLogo(darkTheme = false, modifier = Modifier.size(30.dp))
+                        Text(
+                            text = "PisciData",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF0B2B3B)
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = Color(0xFFE8F1F8)
@@ -271,14 +289,6 @@ fun RegisterFarmScreen(
                     }
                 }
 
-                if (state.error != null) {
-                    Text(
-                        text = state.error!!,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 13.sp
-                    )
-                }
-
                 Button(
                     onClick = { viewModel.emitEvent(RegisterFarmEvent.OnSubmitClicked) },
                     modifier = Modifier
@@ -301,5 +311,13 @@ fun RegisterFarmScreen(
                 }
             }
         }
+
+        FloatingNotificationBanner(
+            message = bannerMessage,
+            onDismiss = { bannerMessage = null },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+        )
     }
 }

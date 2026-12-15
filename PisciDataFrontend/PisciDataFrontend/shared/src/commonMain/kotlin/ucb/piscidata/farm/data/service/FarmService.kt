@@ -5,6 +5,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import org.koin.mp.KoinPlatform
@@ -40,6 +41,13 @@ class FarmService : FarmRemoteDataSource {
                 if (response.status.value in 200..299) {
                     val farmsDto: List<FarmDto> = response.body()
                     return Result.success(farmsDto.map { it.toModel() })
+                }
+                if (response.status.value == 401) {
+                    return Result.failure(Exception("Sesión no autorizada. Inicia sesión nuevamente."))
+                }
+                if (response.status.value in 400..499) {
+                    val errBody = response.bodyAsText().take(200)
+                    return Result.failure(Exception("No se pudieron consultar tus granjas (${response.status.value}): $errBody"))
                 }
             } catch (e: Exception) {
                 lastException = e
@@ -78,6 +86,13 @@ class FarmService : FarmRemoteDataSource {
                 if (response.status.value in 200..299) {
                     val createdDto: FarmDto = response.body()
                     return Result.success(createdDto.toModel())
+                }
+                if (response.status.value == 401) {
+                    return Result.failure(Exception("Sesión no autorizada al registrar la granja. Inicia sesión e intenta de nuevo."))
+                }
+                if (response.status.value in 400..499) {
+                    val errBody = response.bodyAsText().take(220)
+                    return Result.failure(Exception("Revisa los datos de la granja: $errBody"))
                 }
             } catch (e: Exception) {
                 lastException = e

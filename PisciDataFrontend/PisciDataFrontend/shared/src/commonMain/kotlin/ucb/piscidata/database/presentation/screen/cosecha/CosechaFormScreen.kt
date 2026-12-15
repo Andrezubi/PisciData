@@ -41,7 +41,7 @@ fun CosechaFormScreen(
     }
     var expandedCycleDropdown by remember { mutableStateOf(false) }
 
-    var harvestDate by remember { mutableStateOf("2026-11-30") }
+    var harvestDate by remember { mutableStateOf(ucb.piscidata.util.DateTimeUtil.todayIsoDate()) }
     var fishCountStr by remember { mutableStateOf("") }
     var totalWeightKgStr by remember { mutableStateOf("") }
     var averageWeightGramsStr by remember { mutableStateOf("") }

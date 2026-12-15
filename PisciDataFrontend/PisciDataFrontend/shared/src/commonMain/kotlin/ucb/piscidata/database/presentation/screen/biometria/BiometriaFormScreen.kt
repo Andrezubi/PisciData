@@ -60,7 +60,7 @@ fun BiometriaFormScreen(
     var draftSamples by remember { mutableStateOf<List<DraftBiometricSample>>(emptyList()) }
 
     // Biometric record fields
-    var measurementDate by remember { mutableStateOf("2026-12-01") }
+    var measurementDate by remember { mutableStateOf(ucb.piscidata.util.DateTimeUtil.todayIsoDate()) }
     var healthStatus by remember { mutableStateOf("Saludable") }
     var observations by remember { mutableStateOf("") }
 
