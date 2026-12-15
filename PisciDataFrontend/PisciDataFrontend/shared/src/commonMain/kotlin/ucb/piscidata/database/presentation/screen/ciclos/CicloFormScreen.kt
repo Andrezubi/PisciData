@@ -14,6 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import ucb.piscidata.database.data.service.ProductionCycleService
+import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
@@ -22,21 +26,50 @@ import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
 fun CicloFormScreen(
     state: DatabaseState,
     viewModel: DatabaseViewModel,
+    editingCiclo: CicloRecord? = null,
+    productionCycleService: ProductionCycleService = koinInject(),
     onCancel: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    val isEditing = editingCiclo != null
+
     // Select default pond (prefer available pond without active cycle)
     val availablePonds = remember(state.ponds) {
         val free = state.ponds.filter { it.cicloActivo == null }
         if (free.isNotEmpty()) free else state.ponds
     }
 
-    var selectedPondId by remember { mutableStateOf(availablePonds.firstOrNull()?.id ?: 1) }
-    var selectedSpeciesId by remember { mutableStateOf(state.speciesList.firstOrNull()?.id ?: 1) }
-    var startDate by remember { mutableStateOf("2026-11-12") }
-    var initialFishCount by remember { mutableStateOf("10000") }
-    var initialWeightGrams by remember { mutableStateOf("12.0") }
-    var initialAgeDays by remember { mutableStateOf("15") }
-    var observations by remember { mutableStateOf("") }
+    val initialPondId = remember(editingCiclo, state.ponds) {
+        if (editingCiclo != null) {
+            state.ponds.find { editingCiclo.estanque.contains(it.code, ignoreCase = true) }?.id
+                ?: availablePonds.firstOrNull()?.id ?: 1
+        } else {
+            availablePonds.firstOrNull()?.id ?: 1
+        }
+    }
+    val initialSpeciesId = remember(editingCiclo, state.speciesList) {
+        if (editingCiclo != null) {
+            state.speciesList.find { it.commonName.equals(editingCiclo.especie, ignoreCase = true) }?.id
+                ?: state.speciesList.firstOrNull()?.id ?: 1
+        } else {
+            state.speciesList.firstOrNull()?.id ?: 1
+        }
+    }
+
+    var selectedPondId by remember(editingCiclo) { mutableStateOf(initialPondId) }
+    var selectedSpeciesId by remember(editingCiclo) { mutableStateOf(initialSpeciesId) }
+    var startDate by remember(editingCiclo) { mutableStateOf(editingCiclo?.startDate ?: "2026-11-12") }
+    var initialFishCount by remember(editingCiclo) {
+        mutableStateOf(editingCiclo?.initialFishCount?.filter { it.isDigit() }?.ifBlank { "1000" } ?: "10000")
+    }
+    var initialWeightGrams by remember(editingCiclo) {
+        mutableStateOf(editingCiclo?.initialWeightGrams?.replace("g", "")?.trim()?.ifBlank { "12.0" } ?: "12.0")
+    }
+    var initialAgeDays by remember(editingCiclo) {
+        mutableStateOf(editingCiclo?.initialAgeDays?.toString() ?: "15")
+    }
+    var observations by remember(editingCiclo) { mutableStateOf(editingCiclo?.observations ?: "") }
+    var isSavingEdit by remember { mutableStateOf(false) }
 
     var pondDropdownExpanded by remember { mutableStateOf(false) }
     var speciesDropdownExpanded by remember { mutableStateOf(false) }
@@ -74,7 +107,7 @@ fun CicloFormScreen(
                     Text("← Volver", color = Color(0xFF1577C8), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
                 Text(
-                    text = "Nuevo Ciclo Productivo",
+                    text = if (isEditing) "Editar Ciclo ${editingCiclo!!.id}" else "Nuevo Ciclo Productivo",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0B2B3B)
@@ -246,18 +279,46 @@ fun CicloFormScreen(
                     errorMsg = "Ingrese una fecha válida en formato YYYY-MM-DD"
                     return@Button
                 }
-                viewModel.emitEvent(
-                    DatabaseEvent.CreateProductionCycle(
-                        pondId = selectedPondId,
-                        speciesId = selectedSpeciesId,
-                        startDate = startDate.trim(),
-                        initialFishCount = initialFishCount.toIntOrNull(),
-                        initialAverageWeightGrams = initialWeightGrams.toDoubleOrNull(),
-                        initialAgeDays = initialAgeDays.toIntOrNull(),
-                        observations = observations.ifBlank { null }
+                if (isEditing && editingCiclo != null) {
+                    isSavingEdit = true
+                    scope.launch {
+                        val res = productionCycleService.updateProductionCycle(
+                            cycleId = editingCiclo.numericId,
+                            pondId = selectedPondId,
+                            speciesId = selectedSpeciesId,
+                            startDate = startDate.trim(),
+                            endDate = editingCiclo.endDate,
+                            initialFishCount = initialFishCount.toIntOrNull(),
+                            initialAverageWeightGrams = initialWeightGrams.toDoubleOrNull(),
+                            initialAgeDays = initialAgeDays.toIntOrNull(),
+                            observations = observations.ifBlank { null }
+                        )
+                        isSavingEdit = false
+                        res.fold(
+                            onSuccess = {
+                                viewModel.emitEvent(DatabaseEvent.LoadData)
+                                onCancel()
+                            },
+                            onFailure = { err ->
+                                errorMsg = err.message ?: "No se pudo actualizar el ciclo"
+                            }
+                        )
+                    }
+                } else {
+                    viewModel.emitEvent(
+                        DatabaseEvent.CreateProductionCycle(
+                            pondId = selectedPondId,
+                            speciesId = selectedSpeciesId,
+                            startDate = startDate.trim(),
+                            initialFishCount = initialFishCount.toIntOrNull(),
+                            initialAverageWeightGrams = initialWeightGrams.toDoubleOrNull(),
+                            initialAgeDays = initialAgeDays.toIntOrNull(),
+                            observations = observations.ifBlank { null }
+                        )
                     )
-                )
+                }
             },
+            enabled = !isSavingEdit,
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
@@ -265,7 +326,16 @@ fun CicloFormScreen(
                 .height(52.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
         ) {
-            Text("Guardar Ciclo Productivo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(
+                text = when {
+                    isSavingEdit -> "Guardando cambios…"
+                    isEditing -> "Guardar cambios"
+                    else -> "Guardar Ciclo Productivo"
+                },
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
         }
     }
 }

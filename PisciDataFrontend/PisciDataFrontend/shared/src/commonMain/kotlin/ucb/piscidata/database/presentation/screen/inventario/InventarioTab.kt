@@ -5,9 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,16 +17,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import ucb.piscidata.database.data.service.InventoryService
 import ucb.piscidata.database.domain.model.InvCategory
+import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.EditIcon
 
 @Composable
 fun InventarioTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel
+    viewModel: DatabaseViewModel,
+    inventoryService: InventoryService = koinInject()
 ) {
+    val scope = rememberCoroutineScope()
+    var editingItem by remember { mutableStateOf<InvItem?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editQty by remember { mutableStateOf("") }
+    var editMinQty by remember { mutableStateOf("") }
+    var editUnit by remember { mutableStateOf("") }
+    var editProtein by remember { mutableStateOf("") }
+    var editPellet by remember { mutableStateOf("") }
+    var editError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     val filtered = state.inventory.filter {
         state.searchQuery.isBlank() ||
             it.name.contains(state.searchQuery, true) ||
@@ -167,38 +184,62 @@ fun InventarioTab(
                                 color = if (isLowStock) Color(0xFFDC2626) else Color(0xFF64748B)
                             )
 
-                            // Control táctil de ajuste rápido (- / +)
-                            Surface(
-                                color = Color(0xFFF8FAFC),
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clickable {
-                                                if (item.qty > 0) {
-                                                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
-                                                }
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+                                // Control táctil de ajuste rápido (- / +)
+                                Surface(
+                                    color = Color(0xFFF8FAFC),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clickable {
+                                                    if (item.qty > 0) {
+                                                        viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
+                                                    }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("−", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+                                        }
+                                        VerticalDivider(
+                                            modifier = Modifier.height(18.dp),
+                                            color = Color(0xFFE2E8F0)
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clickable {
+                                                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1))
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1577C8))
+                                        }
                                     }
-                                    VerticalDivider(
-                                        modifier = Modifier.height(18.dp),
-                                        color = Color(0xFFE2E8F0)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .clickable {
-                                                viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1))
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1577C8))
+                                }
+                                Surface(
+                                    onClick = {
+                                        editingItem = item
+                                        editName = item.name
+                                        editQty = item.qty.toString()
+                                        editMinQty = item.minQty.toString()
+                                        editUnit = item.unit
+                                        editProtein = (item.proteinPercentage ?: 40.0).toString()
+                                        editPellet = (item.pelletSizeMm ?: 2.0).toString()
+                                        editError = null
+                                    },
+                                    color = Color(0xFFF4F7FA),
+                                    shape = CircleShape,
+                                    modifier = Modifier.size(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        EditIcon(Color(0xFF475569), modifier = Modifier.size(15.dp))
                                     }
                                 }
                             }
@@ -207,5 +248,134 @@ fun InventarioTab(
                 }
             }
         }
+    }
+
+    if (editingItem != null) {
+        val target = editingItem!!
+        val isFeed = target.id < 10000
+        AlertDialog(
+            onDismissRequest = { if (!isSaving) editingItem = null },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            title = {
+                Text(
+                    if (isFeed) "Editar alimento" else "Editar suministro",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF0B2B3B)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it; editError = null },
+                        label = { Text(if (isFeed) "Marca / Nombre *" else "Nombre *") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = editQty,
+                            onValueChange = { editQty = it },
+                            label = { Text("Cantidad") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = editMinQty,
+                            onValueChange = { editMinQty = it },
+                            label = { Text("Mínimo") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (isFeed) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = editProtein,
+                                onValueChange = { editProtein = it },
+                                label = { Text("Proteína %") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = editPellet,
+                                onValueChange = { editPellet = it },
+                                label = { Text("Pellet mm") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = editUnit,
+                            onValueChange = { editUnit = it },
+                            label = { Text("Unidad (kg, L, und)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (editError != null) {
+                        Text(editError!!, color = Color(0xFFDC2626), fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (editName.isBlank()) {
+                            editError = "El nombre es obligatorio"
+                            return@Button
+                        }
+                        isSaving = true
+                        scope.launch {
+                            val res = if (isFeed) {
+                                inventoryService.updateFeed(
+                                    id = target.id,
+                                    brand = editName.trim(),
+                                    proteinPercentage = editProtein.toDoubleOrNull(),
+                                    pelletSizeMm = editPellet.toDoubleOrNull(),
+                                    stockKg = editQty.toDoubleOrNull(),
+                                    minimumStockKg = editMinQty.toDoubleOrNull()
+                                )
+                            } else {
+                                inventoryService.updateSupply(
+                                    supplyId = target.id - 10000,
+                                    name = editName.trim(),
+                                    category = target.category.label(),
+                                    quantity = editQty.toDoubleOrNull() ?: target.qty.toDouble(),
+                                    unit = editUnit.ifBlank { target.unit },
+                                    minimumStock = editMinQty.toDoubleOrNull()
+                                )
+                            }
+                            isSaving = false
+                            res.fold(
+                                onSuccess = {
+                                    editingItem = null
+                                    viewModel.emitEvent(DatabaseEvent.LoadData)
+                                },
+                                onFailure = { err -> editError = err.message ?: "No se pudo actualizar" }
+                            )
+                        }
+                    },
+                    enabled = !isSaving,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(if (isSaving) "Guardando…" else "Guardar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { if (!isSaving) editingItem = null }) {
+                    Text("Cancelar", color = Color(0xFF64748B))
+                }
+            }
+        )
     }
 }

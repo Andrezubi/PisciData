@@ -24,14 +24,18 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.session.SessionManager
+import ucb.piscidata.tasks.data.service.TaskService
+import ucb.piscidata.tasks.domain.model.TaskModel
 import ucb.piscidata.tasks.domain.model.TaskPriority
 import ucb.piscidata.tasks.presentation.viewmodel.TaskEvent
 import ucb.piscidata.tasks.presentation.viewmodel.TaskFilter
 import ucb.piscidata.tasks.presentation.viewmodel.TaskViewModel
 import ucb.piscidata.ui.components.DeleteIcon
+import ucb.piscidata.ui.components.EditIcon
 import ucb.piscidata.ui.components.FarmSelectorHeader
 import ucb.piscidata.ui.components.PlusIcon
 import ucb.piscidata.ui.components.RefreshIcon
@@ -40,11 +44,18 @@ import ucb.piscidata.ui.components.RefreshIcon
 @Composable
 fun TasksScreen(
     viewModel: TaskViewModel = koinViewModel(),
-    sessionManager: SessionManager = koinInject()
+    sessionManager: SessionManager = koinInject(),
+    taskService: TaskService = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
+    val scope = rememberCoroutineScope()
+    var editingTask by remember { mutableStateOf<TaskModel?>(null) }
+    var editTitle by remember { mutableStateOf("") }
+    var editDetail by remember { mutableStateOf("") }
+    var editPriority by remember { mutableStateOf(TaskPriority.MEDIA) }
+    var isSavingEdit by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(TaskEvent.LoadTasks)
@@ -370,14 +381,31 @@ fun TasksScreen(
                                     }
                                 }
 
-                                Surface(
-                                    onClick = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) },
-                                    color = Color.Transparent,
-                                    shape = CircleShape,
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        DeleteIcon(color = Color(0xFF94A3B8), modifier = Modifier.size(15.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Surface(
+                                        onClick = {
+                                            editingTask = task
+                                            editTitle = task.title
+                                            editDetail = task.detail
+                                            editPriority = task.priority
+                                        },
+                                        color = Color.Transparent,
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            EditIcon(color = Color(0xFF64748B), modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                    Surface(
+                                        onClick = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) },
+                                        color = Color.Transparent,
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            DeleteIcon(color = Color(0xFF94A3B8), modifier = Modifier.size(15.dp))
+                                        }
                                     }
                                 }
                             }
@@ -406,6 +434,81 @@ fun TasksScreen(
                 Text("Nueva tarea", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         )
+
+        if (editingTask != null) {
+            val target = editingTask!!
+            AlertDialog(
+                onDismissRequest = { if (!isSavingEdit) editingTask = null },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(22.dp),
+                title = {
+                    Text("Editar tarea", fontWeight = FontWeight.ExtraBold, color = Color(0xFF0B2B3B))
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = editTitle,
+                            onValueChange = { editTitle = it },
+                            label = { Text("Actividad a realizar") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = editDetail,
+                            onValueChange = { editDetail = it },
+                            label = { Text("Detalle opcional") },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text("Prioridad", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF64748B))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                TaskPriority.ALTA to "Alta",
+                                TaskPriority.MEDIA to "Media",
+                                TaskPriority.BAJA to "Baja"
+                            ).forEach { (p, label) ->
+                                FilterChip(
+                                    selected = editPriority == p,
+                                    onClick = { editPriority = p },
+                                    label = { Text(label, fontSize = 12.sp) }
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (editTitle.isBlank()) return@Button
+                            isSavingEdit = true
+                            scope.launch {
+                                taskService.updateTask(
+                                    id = target.id,
+                                    title = editTitle.trim(),
+                                    detail = editDetail.trim(),
+                                    priority = editPriority,
+                                    completed = target.done
+                                )
+                                isSavingEdit = false
+                                editingTask = null
+                                viewModel.emitEvent(TaskEvent.LoadTasks)
+                            }
+                        },
+                        enabled = !isSavingEdit,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(if (isSavingEdit) "Guardando…" else "Guardar", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { if (!isSavingEdit) editingTask = null }) {
+                        Text("Cancelar", color = Color(0xFF64748B))
+                    }
+                }
+            )
+        }
 
         if (state.showAddDialog) {
             AlertDialog(

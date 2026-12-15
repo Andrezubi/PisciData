@@ -4,6 +4,7 @@ import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -74,5 +75,44 @@ class PondService(
             } catch (_: Exception) {}
         }
         return Result.success(Unit)
+    }
+
+    suspend fun updatePond(
+        id: Int,
+        code: String,
+        name: String?,
+        shape: String?,
+        depth: Double?,
+        area: Double?,
+        description: String? = null
+    ): Result<Unit> {
+        val token = sessionManager.token.value
+        val farmId = sessionManager.selectedFarmId.value
+        val dto = CreatePondRequestDto(
+            farmId = farmId,
+            code = code,
+            name = name,
+            shape = shape,
+            depth = depth,
+            area = area,
+            description = description
+        )
+        var lastError: Exception? = null
+        for (url in RemoteBackendConfig.urlsFor("/api/ponds/$id")) {
+            try {
+                val response = client.put(url) {
+                    contentType(ContentType.Application.Json)
+                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    setBody(dto)
+                }
+                if (response.status.value in 200..299) return Result.success(Unit)
+                if (response.status.value in 400..499) {
+                    return Result.failure(Exception("Error al actualizar estanque (HTTP ${response.status.value})"))
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        return Result.failure(lastError ?: Exception("No se pudo actualizar el estanque"))
     }
 }

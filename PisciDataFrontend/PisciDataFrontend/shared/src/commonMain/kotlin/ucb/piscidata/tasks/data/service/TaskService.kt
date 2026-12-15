@@ -6,6 +6,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
@@ -39,6 +40,15 @@ data class CreateTaskRequestDto(
     val title: String,
     val description: String? = null,
     val priority: String = "Normal"
+)
+
+@Serializable
+data class UpdateTaskRequestDto(
+    val pondId: Int? = null,
+    val title: String,
+    val description: String? = null,
+    val priority: String = "Normal",
+    val completed: Boolean = false
 )
 
 class TaskService {
@@ -145,6 +155,44 @@ class TaskService {
             }
         }
         return Result.failure(lastError ?: Exception("No se pudo eliminar la tarea"))
+    }
+
+    suspend fun updateTask(
+        id: Long,
+        title: String,
+        detail: String,
+        priority: TaskPriority,
+        completed: Boolean
+    ): Result<List<TaskModel>> {
+        val token = sessionManager.token.value
+        val body = UpdateTaskRequestDto(
+            pondId = null,
+            title = title,
+            description = detail.ifBlank { null },
+            priority = when (priority) {
+                TaskPriority.ALTA -> "Alta"
+                TaskPriority.MEDIA -> "Normal"
+                TaskPriority.BAJA -> "Baja"
+            },
+            completed = completed
+        )
+        var lastError: Throwable? = null
+        for (url in RemoteBackendConfig.urlsFor("/api/tasks/$id")) {
+            try {
+                val response = client.put(url) {
+                    contentType(ContentType.Application.Json)
+                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    setBody(body)
+                }
+                if (response.status.value in 200..299) {
+                    return getTasks()
+                }
+                lastError = Exception("Error HTTP ${response.status.value} al editar tarea")
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        return Result.failure(lastError ?: Exception("No se pudo editar la tarea"))
     }
 
     private fun TaskResponseDto.toModel(): TaskModel {

@@ -117,6 +117,47 @@ class ProductionCycleService {
         return Result.success(Unit)
     }
 
+    suspend fun updateProductionCycle(
+        cycleId: Int,
+        pondId: Int,
+        speciesId: Int,
+        startDate: String,
+        endDate: String?,
+        initialFishCount: Int?,
+        initialAverageWeightGrams: Double?,
+        initialAgeDays: Int?,
+        observations: String?
+    ): Result<Unit> {
+        val token = sessionManager.token.value
+        val dto = UpdateProductionCycleRequestDto(
+            pondId = pondId,
+            speciesId = speciesId,
+            startDate = startDate,
+            endDate = endDate,
+            initialFishCount = initialFishCount,
+            initialAverageWeightGrams = initialAverageWeightGrams,
+            initialAgeDays = initialAgeDays,
+            observations = observations
+        )
+        var lastError: Exception? = null
+        for (url in RemoteBackendConfig.urlsFor("/api/productioncycles/$cycleId")) {
+            try {
+                val response = client.put(url) {
+                    contentType(ContentType.Application.Json)
+                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                    setBody(dto)
+                }
+                if (response.status.value in 200..299) return Result.success(Unit)
+                if (response.status.value in 400..499) {
+                    return Result.failure(Exception("No se pudo actualizar el ciclo (HTTP ${response.status.value})"))
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        return Result.failure(lastError ?: Exception("No se pudo conectar al servidor para actualizar el ciclo"))
+    }
+
     suspend fun deleteCiclo(id: String): Result<Unit> {
         loadedCiclos.removeAll { it.id == id }
         return Result.success(Unit)
