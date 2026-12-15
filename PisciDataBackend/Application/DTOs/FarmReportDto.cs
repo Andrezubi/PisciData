@@ -21,6 +21,9 @@ namespace PisciDataBackend.Application.DTOs
         public decimal? LatestTemperatureC { get; set; }
         public string InsightMessage { get; set; } = string.Empty;
         public List<CyclePerformanceDto> ActiveCycles { get; set; } = new();
+        public List<FarmAlertDto> Alerts { get; set; } = new();
+        public List<WaterQualityPointDto> WaterQualityHistory { get; set; } = new();
+        public List<GrowthPointDto> GrowthHistory { get; set; } = new();
     }
 
     public class CyclePerformanceDto
@@ -34,6 +37,33 @@ namespace PisciDataBackend.Application.DTOs
         public decimal LatestAverageWeightGrams { get; set; }
         public decimal EstimatedBiomassKg { get; set; }
         public string HealthStatus { get; set; } = "Sin biometría";
+    }
+
+    public class FarmAlertDto
+    {
+        public string Category { get; set; } = string.Empty;
+        public string Severity { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public string Recommendation { get; set; } = string.Empty;
+    }
+
+    public class WaterQualityPointDto
+    {
+        public string DateLabel { get; set; } = string.Empty;
+        public string PondCode { get; set; } = string.Empty;
+        public decimal? OxygenMgL { get; set; }
+        public decimal? Ph { get; set; }
+        public decimal? TemperatureC { get; set; }
+    }
+
+    public class GrowthPointDto
+    {
+        public string DateLabel { get; set; } = string.Empty;
+        public int CycleId { get; set; }
+        public string PondCode { get; set; } = string.Empty;
+        public decimal AverageWeightGrams { get; set; }
+        public decimal BiomassKg { get; set; }
     }
 }
 

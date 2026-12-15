@@ -9,6 +9,7 @@ import ucb.piscidata.farm.domain.usecase.CreateFarmUseCase
 import ucb.piscidata.farm.domain.usecase.GetMyFarmsUseCase
 import ucb.piscidata.profile.domain.usecase.GetUserProfileUseCase
 import ucb.piscidata.profile.domain.usecase.UpdateUserProfileUseCase
+import ucb.piscidata.reports.domain.usecase.GetFarmReportUseCase
 import ucb.piscidata.tasks.domain.usecase.*
 
 val domainModule = module {
@@ -48,4 +49,5 @@ val domainModule = module {
     factory { CreateFarmUseCase(get()) }
     factory { GetUserProfileUseCase(get()) }
     factory { UpdateUserProfileUseCase(get()) }
+    factory { GetFarmReportUseCase(get()) }
 }

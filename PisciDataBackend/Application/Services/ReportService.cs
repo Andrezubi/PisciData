@@ -77,12 +77,44 @@ namespace PisciDataBackend.Application.Services
                 .Where(t => t.FarmId == farmId && (t.IsActive == null || t.IsActive == true))
                 .ToListAsync();
 
-            var latestWater = await _context.Waterqualities
+            var waterHistoryDesc = await _context.Waterqualities
                 .AsNoTracking()
                 .Where(w => activeCycleIds.Contains(w.ProductionCycleId) && (w.IsActive == null || w.IsActive == true))
                 .OrderByDescending(w => w.MeasurementDate)
                 .ThenByDescending(w => w.MeasurementTime)
-                .FirstOrDefaultAsync();
+                .Take(AquacultureThresholds.MaxHistoryPoints)
+                .ToListAsync();
+
+            var latestWater = waterHistoryDesc.FirstOrDefault();
+            var pondCodeByCycleId = activeCycles.ToDictionary(
+                c => c.Id,
+                c => c.Pond?.Code ?? $"E-{c.PondId}");
+
+            var waterQualityHistory = waterHistoryDesc
+                .AsEnumerable()
+                .Reverse()
+                .Select(w => new WaterQualityPointDto
+                {
+                    DateLabel = w.MeasurementDate.ToString("dd/MM"),
+                    PondCode = pondCodeByCycleId.GetValueOrDefault(w.ProductionCycleId, "Estanque"),
+                    OxygenMgL = w.DissolvedOxygen,
+                    Ph = w.Ph,
+                    TemperatureC = w.TemperatureC
+                })
+                .ToList();
+
+            var growthHistory = biometrics
+                .Take(AquacultureThresholds.MaxHistoryPoints)
+                .Reverse()
+                .Select(b => new GrowthPointDto
+                {
+                    DateLabel = b.MeasurementDate.ToString("dd/MM"),
+                    CycleId = b.ProductionCycleId,
+                    PondCode = pondCodeByCycleId.GetValueOrDefault(b.ProductionCycleId, "Estanque"),
+                    AverageWeightGrams = Math.Round(b.AverageWeightGrams ?? 0m, 1),
+                    BiomassKg = Math.Round(b.BiomassKg ?? 0m, 2)
+                })
+                .ToList();
 
             var totalInitialFish = activeCycles.Sum(c => c.InitialFishCount ?? 0);
             var totalMortality = mortalities.Sum(m => m.DeadFishCount);
@@ -138,6 +170,13 @@ namespace PisciDataBackend.Application.Services
             var pendingTasks = tasks.Count(t => !t.Completed);
             var completedTasks = tasks.Count(t => t.Completed);
 
+            var alerts = FarmAlertEvaluator.Evaluate(
+                latestWater,
+                mortalityRate,
+                totalMortality,
+                feeds,
+                supplies);
+
             var insight = BuildInsight(
                 activeCycles.Count,
                 mortalityRate,
@@ -166,7 +205,10 @@ namespace PisciDataBackend.Application.Services
                 LatestPh = latestWater?.Ph,
                 LatestTemperatureC = latestWater?.TemperatureC,
                 InsightMessage = insight,
-                ActiveCycles = cyclePerformances
+                ActiveCycles = cyclePerformances,
+                Alerts = alerts,
+                WaterQualityHistory = waterQualityHistory,
+                GrowthHistory = growthHistory
             };
         }
 
@@ -181,14 +223,14 @@ namespace PisciDataBackend.Application.Services
             if (activeCycles == 0)
                 return "Aún no hay ciclos productivos activos en esta granja. Registra una siembra en Base de Datos para comenzar a medir biomasa y rendimiento.";
 
-            if (latestOxygen.HasValue && latestOxygen.Value < 4.5m)
+            if (latestOxygen.HasValue && latestOxygen.Value < AquacultureThresholds.OxygenOptimalMinMgL)
                 return $"Atención: el último registro de oxígeno disuelto ({latestOxygen.Value:0.0} mg/L) está por debajo del rango óptimo. Revisa la aireación y evita sobrealimentar.";
 
             if (lowStockAlerts > 0)
                 return $"Tienes {lowStockAlerts} alerta(s) de stock bajo en inventario y {pendingTasks} tarea(s) pendiente(s). Planifica reposición de alimento para no interrumpir raciones.";
 
-            if (mortalityRate > 5m)
-                return $"La mortalidad acumulada ({mortalityRate:0.0}%) supera el umbral recomendado del 5%. Conviene revisar calidad de agua y realizar una biometría de control.";
+            if (mortalityRate > AquacultureThresholds.MortalityWarningPercent)
+                return $"La mortalidad acumulada ({mortalityRate:0.0}%) supera el umbral recomendado del {AquacultureThresholds.MortalityWarningPercent:0}%. Conviene revisar calidad de agua y realizar una biometría de control.";
 
             var fcrText = fcr.HasValue ? $" con un FCR estimado de {fcr.Value:0.00}" : "";
             return $"Buen ritmo productivo: {activeCycles} ciclo(s) activo(s) con mortalidad controlada ({mortalityRate:0.0}%){fcrText}. Mantén las raciones y controles al día.";

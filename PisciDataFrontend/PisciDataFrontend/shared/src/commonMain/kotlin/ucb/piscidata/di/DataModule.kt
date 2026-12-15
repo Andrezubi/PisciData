@@ -39,7 +39,9 @@ import ucb.piscidata.profile.data.datasource.ProfileRemoteDataSource
 import ucb.piscidata.profile.data.repository.ProfileRepositoryImpl
 import ucb.piscidata.profile.data.service.ProfileService
 import ucb.piscidata.profile.domain.repository.ProfileRepository
+import ucb.piscidata.reports.data.repository.ReportRepositoryImpl
 import ucb.piscidata.reports.data.service.ReportService
+import ucb.piscidata.reports.domain.repository.ReportRepository
 
 val dataModule = module {
     single { SessionManager() }
@@ -78,5 +80,6 @@ val dataModule = module {
     single<ProfileRemoteDataSource> { ProfileService() }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
 
-    single { ReportService() }
+    single { ReportService(get()) }
+    single<ReportRepository> { ReportRepositoryImpl(get()) }
 }
