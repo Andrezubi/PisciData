@@ -20,10 +20,15 @@ namespace PisciDataBackend.Infraestructure.Clients
         private const string ChatEndpoint = "api/chat";
         private const string OpenAiChatEndpoint = "chat/completions";
 
+        private const int MaxCloudHistoryMessages = 8;
+        private const int MaxAutoRetryDelaySeconds = 8;
+        private const int RateLimitRetryBufferMs = 350;
+
         private static readonly string[] CloudFallbackModels =
         [
-            "qwen/qwen3.8-27b",
-            "openai/gpt-oss-120b",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
             "openai/gpt-oss-20b"
         ];
 
@@ -175,9 +180,12 @@ namespace PisciDataBackend.Infraestructure.Clients
                     });
                 }
 
-                foreach (var item in conversationMessages
+                var recentNonSystem = conversationMessages
                     .Where(m => !m.Role.Equals("system", StringComparison.OrdinalIgnoreCase))
-                    .TakeLast(8))
+                    .TakeLast(MaxCloudHistoryMessages)
+                    .ToList();
+
+                foreach (var item in recentNonSystem)
                 {
                     messages.Add(new JsonObject
                     {
@@ -190,7 +198,12 @@ namespace PisciDataBackend.Infraestructure.Clients
                 try
                 {
                     var rawTools = await _mcpToolService.GetOllamaToolsAsync(cancellationToken);
-                    compactTools = CompactToolsForCloud(rawTools);
+                    var recentUserTexts = recentNonSystem
+                        .Where(m => m.Role.Equals("user", StringComparison.OrdinalIgnoreCase))
+                        .TakeLast(2)
+                        .Select(m => m.Content ?? string.Empty);
+                    var routedTools = McpToolRouter.FilterToolsForContext(rawTools, recentUserTexts);
+                    compactTools = CompactToolsForCloud(routedTools);
                 }
                 catch (Exception ex)
                 {
@@ -246,6 +259,27 @@ namespace PisciDataBackend.Infraestructure.Clients
                                 activeModel, lastStatusCode, candidateModels[currentModelIndex + 1]);
                             currentModelIndex++;
                             continue;
+                        }
+
+                        // Último recurso: si es un 429 con espera corta (<= 8s), esperar automáticamente y reintentar una vez
+                        if (lastStatusCode == 429 && TryParseShortRetryDelayMs(lastErrorBody, out var retryDelayMs))
+                        {
+                            _logger.LogWarning("Esperando {DelayMs}ms por rate limit TPM antes de reintentar {Model}",
+                                retryDelayMs, activeModel);
+                            await Task.Delay(retryDelayMs, cancellationToken);
+
+                            using var retryRequest = new HttpRequestMessage(HttpMethod.Post, OpenAiChatEndpoint)
+                            {
+                                Content = JsonContent.Create(payload)
+                            };
+                            retryRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey!.Trim());
+                            response = await _httpClient.SendAsync(retryRequest, cancellationToken);
+                            if (response.IsSuccessStatusCode) break;
+
+                            lastStatusCode = (int)response.StatusCode;
+                            lastErrorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                            response.Dispose();
+                            response = null;
                         }
 
                         return (null, $"El proveedor IA respondió con HTTP {lastStatusCode}: {lastErrorBody}");
@@ -437,6 +471,19 @@ namespace PisciDataBackend.Infraestructure.Clients
             }
 
             return new JsonObject();
+        }
+
+        private static bool TryParseShortRetryDelayMs(string errorBody, out int delayMs)
+        {
+            delayMs = 0;
+            var match = Regex.Match(errorBody, @"try again in\s+(\d+(?:\.\d+)?)s", RegexOptions.IgnoreCase);
+            if (!match.Success) return false;
+            if (!double.TryParse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, out var seconds))
+                return false;
+            if (seconds <= 0 || seconds > MaxAutoRetryDelaySeconds) return false;
+
+            delayMs = (int)Math.Ceiling(seconds * 1000.0) + RateLimitRetryBufferMs;
+            return true;
         }
 
         private static string StripThinkTags(string? raw)

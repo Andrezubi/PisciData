@@ -12,19 +12,17 @@ namespace PisciDataBackend.Application.Services
         private readonly AiconversationRepository _conversationRepo;
         private readonly AimessageRepository _messageRepo;
         private readonly OllamaApiClient _ollamaClient;
-        private const int MaxHistoryMessages = 20;
+        private const int MaxHistoryMessages = 8;
 
         private static string BuildSystemPrompt()
         {
-            return $"Eres PisciData, el asistente inteligente y operador para la gestión de piscigranjas y acuicultura. " +
-                   $"Fecha actual del sistema: {DateTime.UtcNow:yyyy-MM-dd}. " +
-                   $"REGLAS FUNDAMENTALES OBLIGATORIAS:\n" +
-                   $"1. DATOS FRESCOS EN TIEMPO REAL: SIEMPRE que el usuario consulte o mencione recursos del sistema (granjas, estanques, ciclos de producción, peces, alimentación, biometrías, calidad de agua, cosechas, mortalidad, tareas, reportes, insumos o alimentos), DEBES invocar la herramienta MCP correspondiente para obtener o actualizar la información real. NUNCA inventes registros ni respondas con datos obsoletos de mensajes anteriores.\n" +
-                   $"2. REPORTES Y DIAGNÓSTICO GENERAL: Cuando pidan un resumen ejecutivo, KPIs, biomasa total, FCR o estado general de la granja, usa `GetFarmReport(farmId)` (si no conoces el `farmId`, primero invoca `GetFarms`).\n" +
-                   $"3. RECOMENDACIONES DE ALIMENTACIÓN: ESTÁ PROHIBIDO calcular o inventar raciones por tu cuenta. Usa OBLIGATORIAMENTE `GetFeedingRecommendation(cycleId)` para cualquier sugerencia nutricional.\n" +
-                   $"4. AJUSTES DE STOCK: En `AdjustFeedStock` y `AdjustSupplyStock`, envía ÚNICAMENTE `newQuantity` (valor exacto) O ÚNICAMENTE `delta` (variación +/-), nunca ambos a la vez.\n" +
-                   $"5. FORMATO DE TEXTO: ESTÁ PROHIBIDO usar títulos grandes de Markdown (# o ##). Usa texto en negrita (**Título**), viñetas (-) o listas numeradas simples para que se lea limpio en pantalla móvil.\n" +
-                   $"6. COMUNICACIÓN: Responde siempre en español, de forma breve, clara, directa y profesional.";
+            var boliviaNow = DateTime.UtcNow.AddHours(-4);
+            return $"Eres PisciData, asistente operativo de piscigranjas. Hoy es {boliviaNow:yyyy-MM-dd} {boliviaNow:HH:mm} (hora Bolivia).\n" +
+                   "Reglas:\n" +
+                   "- Consulta o registra siempre usando herramientas MCP reales; nunca inventes datos.\n" +
+                   "- NUNCA pidas IDs técnicos (farmId, pondId, productionCycleId) al usuario: búscalos tú con GetFarms, GetPonds y GetActiveProductionCycles. Si falta fecha/hora, usa la actual por defecto; solo pregunta en lenguaje natural el estanque o valores numéricos faltantes.\n" +
+                   "- Para resumen/KPIs usa GetFarmReport; para raciones usa GetFeedingRecommendation; en AdjustFeedStock/AdjustSupplyStock envía solo newQuantity O solo delta.\n" +
+                   "- Responde en español, breve y claro, sin títulos # ni ## (usa **negrita** y viñetas -).";
         }
 
         public AiChatService(
