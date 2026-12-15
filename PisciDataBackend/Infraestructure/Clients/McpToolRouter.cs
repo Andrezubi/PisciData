@@ -76,8 +76,9 @@ namespace PisciDataBackend.Infraestructure.Clients
                 var name = node?["function"]?["name"]?.GetValue<string>();
                 if (string.IsNullOrWhiteSpace(name)) continue;
 
-                var isCore = CoreToolNames.Contains(name, StringComparer.OrdinalIgnoreCase);
-                var isMatched = matchedTokens.Any(t => name.Contains(t, StringComparison.OrdinalIgnoreCase));
+                var normalizedName = name.Replace("_", string.Empty);
+                var isCore = CoreToolNames.Contains(normalizedName, StringComparer.OrdinalIgnoreCase);
+                var isMatched = matchedTokens.Any(t => normalizedName.Contains(t, StringComparison.OrdinalIgnoreCase));
 
                 if (isCore || isMatched)
                 {
