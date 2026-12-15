@@ -1,25 +1,17 @@
 package ucb.piscidata.database.data.service
 
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.post
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
-import org.koin.mp.KoinPlatform
-import ucb.piscidata.data.remote.ApiClient
-import ucb.piscidata.data.remote.RemoteBackendConfig
+import ucb.piscidata.data.remote.RemoteHttpExecutor
 import ucb.piscidata.database.data.dto.CreateProductionCycleRequestDto
 import ucb.piscidata.database.data.dto.ProductionCycleResponseDto
 import ucb.piscidata.database.data.dto.UpdateProductionCycleRequestDto
 import ucb.piscidata.database.data.mapper.toRecord
 import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.model.SpeciesModel
-import ucb.piscidata.session.SessionManager
 import ucb.piscidata.util.DateTimeUtil
+
+private const val CYCLES_ENDPOINT = "/api/productioncycles"
+private const val SPECIES_ENDPOINT = "/api/Species"
 
 @Serializable
 private data class SpeciesResponseDto(
@@ -28,55 +20,38 @@ private data class SpeciesResponseDto(
     val scientificName: String? = null
 )
 
-class ProductionCycleService {
-    private val client = ApiClient.client
-    private val sessionManager: SessionManager by lazy { KoinPlatform.getKoin().get() }
+class ProductionCycleService(
+    private val http: RemoteHttpExecutor
+) {
     private val loadedCiclos = mutableListOf<CicloRecord>()
 
-    private fun cyclesUrls(farmId: Int) = RemoteBackendConfig.urlsFor("/api/productioncycles/farm/$farmId")
+    suspend fun getCiclos(farmId: Int): Result<List<CicloRecord>> =
+        http.get<List<ProductionCycleResponseDto>>("$CYCLES_ENDPOINT/farm/$farmId", "cargar ciclos")
+            .map { dtos ->
+                val records = dtos.map { dto ->
+                    val existing = loadedCiclos.find { it.numericId == dto.id }
+                    dto.toRecord().copy(isExpanded = existing?.isExpanded ?: false)
+                }
+                loadedCiclos.clear()
+                loadedCiclos.addAll(records)
+                loadedCiclos.toList()
+            }.recover { emptyList() }
 
-    suspend fun getCiclos(farmId: Int): Result<List<CicloRecord>> {
-        val token = sessionManager.token.value
-        for (url in cyclesUrls(farmId)) {
-            try {
-                val response = client.get(url) {
-                    if (!token.isNullOrBlank()) {
-                        header("Authorization", "Bearer $token")
-                    }
-                }
-                if (response.status.value in 200..299) {
-                    val dtos: List<ProductionCycleResponseDto> = response.body()
-                    val records = dtos.map { dto ->
-                        val existing = loadedCiclos.find { it.id == "CP-2026-${dto.id.toString().padStart(3, '0')}" }
-                        dto.toRecord().copy(isExpanded = existing?.isExpanded ?: false)
-                    }
-                    loadedCiclos.clear()
-                    loadedCiclos.addAll(records)
-                    return Result.success(loadedCiclos.toList())
-                }
-            } catch (_: Exception) {}
-        }
-        return Result.success(emptyList())
-    }
+    suspend fun getActiveCycleDtos(farmId: Int): List<ProductionCycleResponseDto> =
+        http.get<List<ProductionCycleResponseDto>>("$CYCLES_ENDPOINT/farm/$farmId", "cargar ciclos activos")
+            .getOrDefault(emptyList())
 
-    suspend fun getActiveCycleDtos(farmId: Int): List<ProductionCycleResponseDto> {
-        val token = sessionManager.token.value
-        for (url in cyclesUrls(farmId)) {
-            try {
-                val resp = client.get(url) {
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                }
-                if (resp.status.value in 200..299) {
-                    return resp.body()
-                }
-            } catch (_: Exception) {}
-        }
-        return emptyList()
-    }
-
-    suspend fun createProductionCycle(pondId: Int, speciesId: Int, startDate: String, initialFishCount: Int?, initialAverageWeightGrams: Double?, initialAgeDays: Int?, observations: String?): Result<Unit> {
-        val token = sessionManager.token.value
-        val dto = CreateProductionCycleRequestDto(
+    suspend fun createProductionCycle(
+        pondId: Int,
+        speciesId: Int,
+        startDate: String,
+        initialFishCount: Int?,
+        initialAverageWeightGrams: Double?,
+        initialAgeDays: Int?,
+        observations: String?
+    ): Result<Unit> = http.postUnit(
+        path = CYCLES_ENDPOINT,
+        body = CreateProductionCycleRequestDto(
             pondId = pondId,
             speciesId = speciesId,
             startDate = startDate,
@@ -84,87 +59,82 @@ class ProductionCycleService {
             initialAverageWeightGrams = initialAverageWeightGrams,
             initialAgeDays = initialAgeDays,
             observations = observations
-        )
-        val urls = RemoteBackendConfig.urlsFor("/api/productioncycles")
-        for (url in urls) {
-            try {
-                val response = client.post(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(dto)
-                }
-                if (response.status.value in 200..299) return Result.success(Unit)
-            } catch (_: Exception) {}
-        }
-        return Result.success(Unit)
-    }
+        ),
+        errorLabel = "crear ciclo productivo"
+    )
 
-    suspend fun finalizeProductionCycle(cycleId: Int, pondId: Int, speciesId: Int, startDate: String): Result<Unit> {
-        val token = sessionManager.token.value
-        val today = DateTimeUtil.todayIsoDate()
-        val dto = UpdateProductionCycleRequestDto(
+    suspend fun updateProductionCycle(
+        cycleId: Int,
+        pondId: Int,
+        speciesId: Int,
+        startDate: String,
+        endDate: String?,
+        initialFishCount: Int?,
+        initialAverageWeightGrams: Double?,
+        initialAgeDays: Int?,
+        observations: String?
+    ): Result<Unit> = http.putUnit(
+        path = "$CYCLES_ENDPOINT/$cycleId",
+        body = UpdateProductionCycleRequestDto(
             pondId = pondId,
             speciesId = speciesId,
             startDate = startDate,
-            endDate = today
-        )
-        val urls = RemoteBackendConfig.urlsFor("/api/productioncycles/$cycleId")
-        for (url in urls) {
-            try {
-                val response = client.put(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(dto)
-                }
-                if (response.status.value in 200..299) return Result.success(Unit)
-            } catch (_: Exception) {}
-        }
-        return Result.success(Unit)
-    }
+            endDate = endDate,
+            initialFishCount = initialFishCount,
+            initialAverageWeightGrams = initialAverageWeightGrams,
+            initialAgeDays = initialAgeDays,
+            observations = observations
+        ),
+        errorLabel = "actualizar ciclo productivo"
+    )
 
-    suspend fun saveCiclo(ciclo: CicloRecord): Result<Unit> {
-        return Result.success(Unit)
-    }
+    suspend fun finalizeProductionCycle(cycleId: Int, pondId: Int, speciesId: Int, startDate: String): Result<Unit> =
+        updateProductionCycle(
+            cycleId = cycleId,
+            pondId = pondId,
+            speciesId = speciesId,
+            startDate = startDate,
+            endDate = DateTimeUtil.todayIsoDate(),
+            initialFishCount = null,
+            initialAverageWeightGrams = null,
+            initialAgeDays = null,
+            observations = null
+        )
+
+    suspend fun saveCiclo(ciclo: CicloRecord): Result<Unit> = Result.success(Unit)
 
     suspend fun deleteCiclo(id: String): Result<Unit> {
-        loadedCiclos.removeAll { it.id == id }
-        return Result.success(Unit)
+        val numericId = loadedCiclos.find { it.id == id }?.numericId
+            ?: id.replace("CP-2026-", "").toIntOrNull()
+        if (numericId == null) {
+            loadedCiclos.removeAll { it.id == id }
+            return Result.success(Unit)
+        }
+        return http.deleteUnit("$CYCLES_ENDPOINT/$numericId", "eliminar ciclo").onSuccess {
+            loadedCiclos.removeAll { it.id == id }
+        }
     }
 
     suspend fun toggleCicloExpand(id: String): Result<List<CicloRecord>> {
-        val idx = loadedCiclos.indexOfFirst { it.id == id }
-        if (idx >= 0) {
-            loadedCiclos[idx] = loadedCiclos[idx].copy(isExpanded = !loadedCiclos[idx].isExpanded)
+        val index = loadedCiclos.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            loadedCiclos[index] = loadedCiclos[index].copy(isExpanded = !loadedCiclos[index].isExpanded)
         }
         return Result.success(loadedCiclos.toList())
     }
 
-    suspend fun getSpecies(): Result<List<SpeciesModel>> {
-        val token = sessionManager.token.value
-        val paths = listOf("/api/Species", "/api/species")
-        for (path in paths) {
-            for (url in RemoteBackendConfig.urlsFor(path)) {
-                try {
-                    val response = client.get(url) {
-                        if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    }
-                    if (response.status.value in 200..299) {
-                        val dtos: List<SpeciesResponseDto> = response.body()
-                        if (dtos.isNotEmpty()) {
-                            return Result.success(dtos.map { SpeciesModel(it.id, it.commonName) })
-                        }
-                    }
-                } catch (_: Exception) {}
-            }
-        }
-        return Result.success(
-            listOf(
-                SpeciesModel(1, "Tilapia nilótica"),
-                SpeciesModel(2, "Trucha arcoíris"),
-                SpeciesModel(3, "Cachama blanca"),
-                SpeciesModel(4, "Pacú"),
-                SpeciesModel(5, "Tambaquí")
-            )
+    suspend fun getSpecies(): Result<List<SpeciesModel>> =
+        http.get<List<SpeciesResponseDto>>(SPECIES_ENDPOINT, "cargar especies")
+            .map { dtos -> dtos.map { SpeciesModel(it.id, it.commonName) }.ifEmpty { DEFAULT_SPECIES } }
+            .recover { DEFAULT_SPECIES }
+
+    private companion object {
+        val DEFAULT_SPECIES = listOf(
+            SpeciesModel(1, "Tilapia nilótica"),
+            SpeciesModel(2, "Trucha arcoíris"),
+            SpeciesModel(3, "Cachama blanca"),
+            SpeciesModel(4, "Pacú"),
+            SpeciesModel(5, "Tambaquí")
         )
     }
 }

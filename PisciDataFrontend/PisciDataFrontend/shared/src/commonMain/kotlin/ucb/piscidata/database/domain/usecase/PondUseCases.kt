@@ -12,3 +12,9 @@ class CreatePondUseCase(private val repository: PondRepository) {
         code: String, name: String?, shape: String?, width: Double?, length: Double?, diameter: Double?, depth: Double?, area: Double?, description: String?
     ): Result<Unit> = repository.createPond(code, name, shape, width, length, diameter, depth, area, description)
 }
+
+class UpdatePondUseCase(private val repository: PondRepository) {
+    suspend operator fun invoke(
+        id: Int, code: String, name: String?, shape: String?, depth: Double?, area: Double?
+    ): Result<Unit> = repository.updatePond(id, code, name, shape, depth, area)
+}

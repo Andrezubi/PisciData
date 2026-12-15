@@ -1,77 +1,36 @@
 package ucb.piscidata.database.data.service
 
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.patch
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import org.koin.mp.KoinPlatform
-import ucb.piscidata.data.remote.ApiClient
-import ucb.piscidata.data.remote.RemoteBackendConfig
-import ucb.piscidata.database.data.dto.AdjustStockRequestDto
-import ucb.piscidata.database.data.dto.CreateFeedRequestDto
-import ucb.piscidata.database.data.dto.CreateSupplyRequestDto
-import ucb.piscidata.database.data.dto.FeedResponseDto
-import ucb.piscidata.database.data.dto.SupplyResponseDto
+import ucb.piscidata.data.remote.RemoteHttpExecutor
+import ucb.piscidata.database.data.dto.*
 import ucb.piscidata.database.data.mapper.toModel
 import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.session.SessionManager
 
-class InventoryService {
-    private val client = ApiClient.client
-    private val sessionManager: SessionManager by lazy { KoinPlatform.getKoin().get() }
-
-    private val feedUrls: List<String>
-        get() = RemoteBackendConfig.urlsFor("/api/feeds")
-
-    private val supplyUrls: List<String>
-        get() = RemoteBackendConfig.urlsFor("/api/supplies")
-
+class InventoryService(
+    private val http: RemoteHttpExecutor,
+    private val sessionManager: SessionManager
+) {
     suspend fun getInventory(): Result<List<InvItem>> {
-        val token = sessionManager.token.value
         val items = mutableListOf<InvItem>()
-
-        for (url in feedUrls) {
-            try {
-                val response = client.get(url) {
-                    if (!token.isNullOrBlank()) {
-                        header("Authorization", "Bearer $token")
-                    }
-                }
-                if (response.status.value in 200..299) {
-                    val dtos: List<FeedResponseDto> = response.body()
-                    items.addAll(dtos.map { it.toModel() })
-                    break
-                }
-            } catch (_: Exception) {}
-        }
-
-        for (url in supplyUrls) {
-            try {
-                val response = client.get(url) {
-                    if (!token.isNullOrBlank()) {
-                        header("Authorization", "Bearer $token")
-                    }
-                }
-                if (response.status.value in 200..299) {
-                    val dtos: List<SupplyResponseDto> = response.body()
-                    items.addAll(dtos.map { it.toModel() })
-                    break
-                }
-            } catch (_: Exception) {}
-        }
-
+        http.get<List<FeedResponseDto>>(InventoryIdCodec.FEEDS_ENDPOINT, "cargar alimentos")
+            .onSuccess { feeds -> items.addAll(feeds.map { it.toModel() }) }
+        http.get<List<SupplyResponseDto>>(InventoryIdCodec.SUPPLIES_ENDPOINT, "cargar suministros")
+            .onSuccess { supplies -> items.addAll(supplies.map { it.toModel() }) }
         return Result.success(items)
     }
 
-    suspend fun createFeed(brand: String, productName: String?, phase: String?, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?): Result<Unit> {
-        val token = sessionManager.token.value
-        val farmId = sessionManager.selectedFarmId.value
-        val dto = CreateFeedRequestDto(
-            farmId = farmId,
+    suspend fun createFeed(
+        brand: String,
+        productName: String?,
+        phase: String?,
+        proteinPercentage: Double?,
+        pelletSizeMm: Double?,
+        stockKg: Double?,
+        minimumStockKg: Double?
+    ): Result<Unit> = http.postUnit(
+        path = InventoryIdCodec.FEEDS_ENDPOINT,
+        body = CreateFeedRequestDto(
+            farmId = sessionManager.selectedFarmId.value,
             brand = brand,
             productName = productName,
             phase = phase,
@@ -79,67 +38,73 @@ class InventoryService {
             pelletSizeMm = pelletSizeMm,
             stockKg = stockKg,
             minimumStockKg = minimumStockKg
-        )
-        for (url in feedUrls) {
-            try {
-                val response = client.post(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(dto)
-                }
-                if (response.status.value in 200..299) return Result.success(Unit)
-            } catch (_: Exception) {}
-        }
-        return Result.success(Unit)
-    }
+        ),
+        errorLabel = "registrar alimento"
+    )
 
-    suspend fun createSupply(name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?): Result<Unit> {
-        val token = sessionManager.token.value
-        val farmId = sessionManager.selectedFarmId.value
-        val dto = CreateSupplyRequestDto(
-            farmId = farmId,
+    suspend fun createSupply(
+        name: String,
+        category: String?,
+        quantity: Double,
+        unit: String,
+        minimumStock: Double?
+    ): Result<Unit> = http.postUnit(
+        path = InventoryIdCodec.SUPPLIES_ENDPOINT,
+        body = CreateSupplyRequestDto(
+            farmId = sessionManager.selectedFarmId.value,
             name = name,
             category = category,
             quantity = quantity,
             unit = unit,
             minimumStock = minimumStock
-        )
-        for (url in supplyUrls) {
-            try {
-                val response = client.post(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(dto)
-                }
-                if (response.status.value in 200..299) return Result.success(Unit)
-            } catch (_: Exception) {}
-        }
-        return Result.success(Unit)
-    }
+        ),
+        errorLabel = "registrar suministro"
+    )
 
-    suspend fun updateInventoryQty(id: Int, newQty: Int): Result<Unit> {
-        val token = sessionManager.token.value
-        val safeQty = newQty.coerceAtLeast(0).toDouble()
-        val path = if (id >= 10000) {
-            "/api/supplies/${id - 10000}/stock"
-        } else {
-            "/api/feeds/$id/stock"
-        }
-        val dto = AdjustStockRequestDto(newQuantity = safeQty)
-        var lastError: Exception? = null
-        for (url in RemoteBackendConfig.urlsFor(path)) {
-            try {
-                val response = client.patch(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(dto)
-                }
-                if (response.status.value in 200..299) return Result.success(Unit)
-                lastError = Exception("Error ${response.status.value} al actualizar stock")
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        return Result.failure(lastError ?: Exception("No se pudo actualizar el stock"))
-    }
+    suspend fun updateInventoryQty(compositeId: Int, newQty: Int): Result<Unit> =
+        http.patchUnit(
+            path = InventoryIdCodec.stockEndpoint(compositeId),
+            body = AdjustStockRequestDto(newQuantity = newQty.coerceAtLeast(0).toDouble()),
+            errorLabel = "actualizar stock"
+        )
+
+    suspend fun updateFeed(
+        feedId: Int,
+        brand: String,
+        proteinPercentage: Double?,
+        pelletSizeMm: Double?,
+        stockKg: Double?,
+        minimumStockKg: Double?
+    ): Result<Unit> = http.putUnit(
+        path = InventoryIdCodec.feedEndpoint(feedId),
+        body = CreateFeedRequestDto(
+            farmId = sessionManager.selectedFarmId.value,
+            brand = brand,
+            proteinPercentage = proteinPercentage,
+            pelletSizeMm = pelletSizeMm,
+            stockKg = stockKg,
+            minimumStockKg = minimumStockKg
+        ),
+        errorLabel = "actualizar alimento"
+    )
+
+    suspend fun updateSupply(
+        supplyBackendId: Int,
+        name: String,
+        category: String?,
+        quantity: Double,
+        unit: String,
+        minimumStock: Double?
+    ): Result<Unit> = http.putUnit(
+        path = InventoryIdCodec.supplyEndpoint(supplyBackendId),
+        body = CreateSupplyRequestDto(
+            farmId = sessionManager.selectedFarmId.value,
+            name = name,
+            category = category,
+            quantity = quantity,
+            unit = unit,
+            minimumStock = minimumStock
+        ),
+        errorLabel = "actualizar suministro"
+    )
 }

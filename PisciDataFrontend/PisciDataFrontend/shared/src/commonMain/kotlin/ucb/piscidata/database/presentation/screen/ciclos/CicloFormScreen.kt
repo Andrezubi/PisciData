@@ -1,297 +1,157 @@
 package ucb.piscidata.database.presentation.screen.ciclos
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.theme.PisciColors
 import ucb.piscidata.util.DateTimeUtil
+
+private const val DEFAULT_FISH_COUNT = "1000"
+private const val DEFAULT_WEIGHT_GRAMS = "12.0"
+private const val DEFAULT_AGE_DAYS = "15"
 
 @Composable
 fun CicloFormScreen(
     state: DatabaseState,
     viewModel: DatabaseViewModel,
+    editingCiclo: CicloRecord? = null,
     onCancel: () -> Unit
 ) {
-    // Select default pond (prefer available pond without active cycle)
     val availablePonds = remember(state.ponds) {
-        val free = state.ponds.filter { it.cicloActivo == null }
-        if (free.isNotEmpty()) free else state.ponds
+        state.ponds.filter { it.cicloActivo == null }.ifEmpty { state.ponds }
     }
+    var draft by remember(editingCiclo, state.ponds, state.speciesList) {
+        mutableStateOf(buildInitialDraft(editingCiclo, state, availablePonds.firstOrNull()?.id ?: 1))
+    }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    var selectedPondId by remember { mutableStateOf(availablePonds.firstOrNull()?.id ?: 1) }
-    var selectedSpeciesId by remember { mutableStateOf(state.speciesList.firstOrNull()?.id ?: 1) }
-    var startDate by remember { mutableStateOf(DateTimeUtil.todayIsoDate()) }
-    var initialFishCount by remember { mutableStateOf("1000") }
-    var initialWeightGrams by remember { mutableStateOf("12.0") }
-    var initialAgeDays by remember { mutableStateOf("15") }
-    var observations by remember { mutableStateOf("") }
-
-    var pondDropdownExpanded by remember { mutableStateOf(false) }
-    var speciesDropdownExpanded by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    val selectedPondName = state.ponds.find { it.id == selectedPondId }?.let { "${it.code} - ${it.nombre}" }
-        ?: if (state.ponds.isNotEmpty()) "${state.ponds.first().code} - ${state.ponds.first().nombre}" else "Sin estanques disponibles"
-
-    val selectedSpeciesName = state.speciesList.find { it.id == selectedSpeciesId }?.commonName
-        ?: if (state.speciesList.isNotEmpty()) state.speciesList.first().commonName else "Tilapia nilótica"
+    val selectedPondName = state.ponds.find { it.id == draft.pondId }?.let { "${it.code} - ${it.nombre}" }
+        ?: "Sin estanques disponibles"
+    val selectedSpeciesName = state.speciesList.find { it.id == draft.speciesId }?.commonName
+        ?: state.speciesList.firstOrNull()?.commonName ?: "Especie"
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(PisciColors.CanvasBackground)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top Header Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(12.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onCancel) {
-                    Text("← Volver", color = Color(0xFF1577C8), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
-                Text(
-                    text = "Nuevo Ciclo Productivo",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF0B2B3B)
-                )
-                Spacer(modifier = Modifier.width(32.dp))
+        val headerTitle = editingCiclo?.let { "Editar Ciclo ${it.id}" } ?: "Nuevo Ciclo Productivo"
+        CycleFormHeader(title = headerTitle, onCancel = onCancel)
+
+        errorMessage?.let { msg ->
+            Surface(color = PisciColors.DangerSoft, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(msg, color = PisciColors.DangerRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(12.dp))
             }
         }
 
-        if (errorMsg != null) {
-            Surface(
-                color = Color(0xFFFDE8E8),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = errorMsg!!,
-                    color = Color(0xFFE05A5A),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(12.dp)
-                )
+        Card(colors = CardDefaults.cardColors(containerColor = PisciColors.White), shape = RoundedCornerShape(16.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Información del Ciclo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
+                PondDropdownField(selectedPondName, state.ponds) { draft = draft.copy(pondId = it) }
+                SpeciesDropdownField(selectedSpeciesName, state.speciesList) { draft = draft.copy(speciesId = it) }
+                CycleNumericFields(draft) { draft = it; errorMessage = null }
             }
         }
 
-        // Main Form Card
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text("Información del Ciclo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B2B3B))
-
-                // Pond Selector Dropdown
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = selectedPondName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Estanque asignado *") },
-                        trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { pondDropdownExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = pondDropdownExpanded,
-                        onDismissRequest = { pondDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        state.ponds.forEach { p ->
-                            val isFree = p.cicloActivo == null
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("${p.code} - ${p.nombre}", fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            if (isFree) "(Disponible)" else "(En uso)",
-                                            color = if (isFree) Color(0xFF19A974) else Color(0xFF6B818B),
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    selectedPondId = p.id
-                                    pondDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Species Selector Dropdown
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = selectedSpeciesName,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Especie cultivada *") },
-                        trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { speciesDropdownExpanded = true }
-                    )
-                    DropdownMenu(
-                        expanded = speciesDropdownExpanded,
-                        onDismissRequest = { speciesDropdownExpanded = false },
-                        modifier = Modifier.fillMaxWidth(0.9f)
-                    ) {
-                        state.speciesList.forEach { s ->
-                            DropdownMenuItem(
-                                text = { Text(s.commonName, fontWeight = FontWeight.Medium) },
-                                onClick = {
-                                    selectedSpeciesId = s.id
-                                    speciesDropdownExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = startDate,
-                    onValueChange = { startDate = it; errorMsg = null },
-                    label = { Text("Fecha de inicio (YYYY-MM-DD) *") },
-                    placeholder = { Text(DateTimeUtil.todayIsoDate()) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = initialFishCount,
-                        onValueChange = { initialFishCount = it; errorMsg = null },
-                        label = { Text("Cantidad peces *") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                    OutlinedTextField(
-                        value = initialWeightGrams,
-                        onValueChange = { initialWeightGrams = it; errorMsg = null },
-                        label = { Text("Peso inic. (g) *") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp)
-                    )
-                }
-
-                OutlinedTextField(
-                    value = initialAgeDays,
-                    onValueChange = { initialAgeDays = it; errorMsg = null },
-                    label = { Text("Edad inicial (días)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-
-                OutlinedTextField(
-                    value = observations,
-                    onValueChange = { observations = it },
-                    label = { Text("Observaciones") },
-                    minLines = 3,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                )
-            }
-        }
-
-        // Full Width Primary Save Button
         Button(
             onClick = {
-                if (state.ponds.isEmpty()) {
-                    errorMsg = "Debe crear primero un estanque en esta granja"
+                val validationError = validateCycleDraft(state, draft)
+                if (validationError != null) {
+                    errorMessage = validationError
                     return@Button
                 }
-                if (!DateTimeUtil.isValidIsoDate(startDate)) {
-                    errorMsg = "Ingrese una fecha válida en formato YYYY-MM-DD"
-                    return@Button
-                }
-                val fishCount = initialFishCount.toIntOrNull()
-                if (fishCount == null || fishCount <= 0) {
-                    errorMsg = "La cantidad de peces debe ser mayor a 0"
-                    return@Button
-                }
-                val weightVal = initialWeightGrams.toDoubleOrNull()
-                if (weightVal == null || weightVal <= 0.0) {
-                    errorMsg = "El peso inicial en gramos debe ser mayor a 0"
-                    return@Button
-                }
-                viewModel.emitEvent(
-                    DatabaseEvent.CreateProductionCycle(
-                        pondId = selectedPondId,
-                        speciesId = selectedSpeciesId,
-                        startDate = startDate.trim(),
-                        initialFishCount = initialFishCount.toIntOrNull(),
-                        initialAverageWeightGrams = initialWeightGrams.toDoubleOrNull(),
-                        initialAgeDays = initialAgeDays.toIntOrNull(),
-                        observations = observations.ifBlank { null }
+                val event = editingCiclo?.let { target ->
+                    DatabaseEvent.UpdateProductionCycle(
+                        cycleId = target.numericId,
+                        pondId = draft.pondId,
+                        speciesId = draft.speciesId,
+                        startDate = draft.startDate.trim(),
+                        endDate = target.endDate,
+                        initialFishCount = draft.initialFishCount.toIntOrNull(),
+                        initialAverageWeightGrams = draft.initialWeightGrams.toDoubleOrNull(),
+                        initialAgeDays = draft.initialAgeDays.toIntOrNull(),
+                        observations = draft.observations.ifBlank { null }
                     )
+                } ?: DatabaseEvent.CreateProductionCycle(
+                    pondId = draft.pondId,
+                    speciesId = draft.speciesId,
+                    startDate = draft.startDate.trim(),
+                    initialFishCount = draft.initialFishCount.toIntOrNull(),
+                    initialAverageWeightGrams = draft.initialWeightGrams.toDoubleOrNull(),
+                    initialAgeDays = draft.initialAgeDays.toIntOrNull(),
+                    observations = draft.observations.ifBlank { null }
                 )
+                viewModel.emitEvent(event)
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1577C8)),
+            enabled = !state.isLoading,
+            colors = ButtonDefaults.buttonColors(containerColor = PisciColors.BrandBlue),
             shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
+            modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            Text("Guardar Ciclo Productivo", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text(
+                text = if (editingCiclo != null) "Guardar cambios" else "Guardar Ciclo Productivo",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = PisciColors.White
+            )
+        }
+    }
+}
+
+private fun validateCycleDraft(state: DatabaseState, draft: CycleFormDraft): String? {
+    if (state.ponds.isEmpty()) return "Debe crear primero un estanque en esta granja"
+    if (!DateTimeUtil.isValidIsoDate(draft.startDate)) return "Ingrese una fecha válida en formato YYYY-MM-DD"
+    if ((draft.initialFishCount.toIntOrNull() ?: 0) <= 0) return "La cantidad de peces debe ser mayor a 0"
+    if ((draft.initialWeightGrams.toDoubleOrNull() ?: 0.0) <= 0.0) return "El peso inicial en gramos debe ser mayor a 0"
+    return null
+}
+
+private fun buildInitialDraft(editingCiclo: CicloRecord?, state: DatabaseState, fallbackPondId: Int): CycleFormDraft {
+    val pondId = editingCiclo?.let { c ->
+        state.ponds.find { c.estanque.contains(it.code, ignoreCase = true) }?.id
+    } ?: fallbackPondId
+    val speciesId = editingCiclo?.let { c ->
+        state.speciesList.find { it.commonName.equals(c.especie, ignoreCase = true) }?.id
+    } ?: state.speciesList.firstOrNull()?.id ?: 1
+    return CycleFormDraft(
+        pondId = pondId,
+        speciesId = speciesId,
+        startDate = editingCiclo?.startDate ?: DateTimeUtil.todayIsoDate(),
+        initialFishCount = editingCiclo?.initialFishCount?.filter(Char::isDigit)?.ifBlank { DEFAULT_FISH_COUNT } ?: DEFAULT_FISH_COUNT,
+        initialWeightGrams = editingCiclo?.initialWeightGrams?.replace("g", "")?.trim()?.ifBlank { DEFAULT_WEIGHT_GRAMS } ?: DEFAULT_WEIGHT_GRAMS,
+        initialAgeDays = editingCiclo?.initialAgeDays?.toString() ?: DEFAULT_AGE_DAYS,
+        observations = editingCiclo?.observations ?: ""
+    )
+}
+
+@Composable
+private fun CycleFormHeader(title: String, onCancel: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = PisciColors.White), shape = RoundedCornerShape(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onCancel) { Text("← Volver", color = PisciColors.BrandBlue, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
+            Spacer(modifier = Modifier.width(32.dp))
         }
     }
 }

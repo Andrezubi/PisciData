@@ -3,9 +3,6 @@ package ucb.piscidata.util
 import io.ktor.util.date.GMTDate
 import io.ktor.util.date.getTimeMillis
 
-/**
- * Utilidades multiplataforma de fecha y hora local (Bolivia UTC-4) sin dependencias externas.
- */
 object DateTimeUtil {
     private const val BOLIVIA_OFFSET_MS = 4L * 3600L * 1000L
 
@@ -33,4 +30,3 @@ object DateTimeUtil {
         return y in 2020..2100 && m in 1..12 && d in 1..31
     }
 }
-

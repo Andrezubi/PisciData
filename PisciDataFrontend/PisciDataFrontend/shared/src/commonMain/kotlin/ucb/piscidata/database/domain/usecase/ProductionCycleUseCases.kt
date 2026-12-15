@@ -15,6 +15,13 @@ class CreateProductionCycleUseCase(private val repository: ProductionCycleReposi
     ): Result<Unit> = repository.createProductionCycle(pondId, speciesId, startDate, initialFishCount, initialAverageWeightGrams, initialAgeDays, observations)
 }
 
+class UpdateProductionCycleUseCase(private val repository: ProductionCycleRepository) {
+    suspend operator fun invoke(
+        cycleId: Int, pondId: Int, speciesId: Int, startDate: String, endDate: String?,
+        initialFishCount: Int?, initialAverageWeightGrams: Double?, initialAgeDays: Int?, observations: String?
+    ): Result<Unit> = repository.updateProductionCycle(cycleId, pondId, speciesId, startDate, endDate, initialFishCount, initialAverageWeightGrams, initialAgeDays, observations)
+}
+
 class FinalizeProductionCycleUseCase(private val repository: ProductionCycleRepository) {
     suspend operator fun invoke(cycleId: Int, pondId: Int, speciesId: Int, startDate: String): Result<Unit> =
         repository.finalizeProductionCycle(cycleId, pondId, speciesId, startDate)

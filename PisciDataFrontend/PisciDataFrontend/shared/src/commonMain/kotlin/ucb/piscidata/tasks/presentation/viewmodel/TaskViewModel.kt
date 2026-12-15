@@ -10,11 +10,13 @@ import ucb.piscidata.tasks.domain.usecase.AddTaskUseCase
 import ucb.piscidata.tasks.domain.usecase.DeleteTaskUseCase
 import ucb.piscidata.tasks.domain.usecase.GetTasksUseCase
 import ucb.piscidata.tasks.domain.usecase.ToggleTaskUseCase
+import ucb.piscidata.tasks.domain.usecase.UpdateTaskUseCase
 
 class TaskViewModel(
     private val getTasksUseCase: GetTasksUseCase,
     private val toggleTaskUseCase: ToggleTaskUseCase,
     private val addTaskUseCase: AddTaskUseCase,
+    private val updateTaskUseCase: UpdateTaskUseCase,
     private val deleteTaskUseCase: DeleteTaskUseCase,
     private val sessionManager: SessionManager
 ) : ViewModel() {
@@ -49,6 +51,7 @@ class TaskViewModel(
             is TaskEvent.UpdateNewEstanque -> _state.update { it.copy(newEstanque = event.estanque) }
             is TaskEvent.UpdateNewPriority -> _state.update { it.copy(newPriority = event.priority) }
             TaskEvent.AddTask -> addTask()
+            is TaskEvent.UpdateTask -> updateTask(event)
         }
     }
 
@@ -102,6 +105,21 @@ class TaskViewModel(
                 }
                 .onFailure { err ->
                     _state.update { it.copy(error = err.message ?: "No se pudo eliminar la tarea") }
+                }
+        }
+    }
+
+    private fun updateTask(event: TaskEvent.UpdateTask) {
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true, error = null) }
+            updateTaskUseCase(event.id, event.title, event.detail, event.priority, event.completed)
+                .onSuccess { tasks ->
+                    _state.update { it.copy(tasks = tasks, isSaving = false, error = null) }
+                }
+                .onFailure { err ->
+                    _state.update {
+                        it.copy(isSaving = false, error = err.message ?: "No se pudo editar la tarea")
+                    }
                 }
         }
     }

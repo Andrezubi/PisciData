@@ -92,9 +92,11 @@ fun DatabaseScreen(
             )
         }
         is DbView.Editar -> {
+            val editing = (state.view as DbView.Editar).record
             CicloFormScreen(
                 state = state,
                 viewModel = viewModel,
+                editingCiclo = editing,
                 onCancel = { viewModel.emitEvent(DatabaseEvent.ChangeView(DbView.List)) }
             )
         }
@@ -277,7 +279,7 @@ fun DatabaseScreen(
                     ) {
                         when (state.tab) {
                             DbTab.CICLOS -> CiclosTab(state, viewModel)
-                            DbTab.ESTANQUES -> EstanquesTab(state)
+                            DbTab.ESTANQUES -> EstanquesTab(state, viewModel)
                             DbTab.INVENTARIO -> InventarioTab(state, viewModel)
                             DbTab.ALIMENTACION -> AlimentacionTab(state, viewModel)
                             DbTab.BIOMETRIA -> BiometriaTab(state, viewModel)

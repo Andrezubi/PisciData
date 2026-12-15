@@ -14,6 +14,11 @@ class ProductionCycleRepositoryImpl(
         initialFishCount: Int?, initialAverageWeightGrams: Double?, initialAgeDays: Int?, observations: String?
     ): Result<Unit> = service.createProductionCycle(pondId, speciesId, startDate, initialFishCount, initialAverageWeightGrams, initialAgeDays, observations)
 
+    override suspend fun updateProductionCycle(
+        cycleId: Int, pondId: Int, speciesId: Int, startDate: String, endDate: String?,
+        initialFishCount: Int?, initialAverageWeightGrams: Double?, initialAgeDays: Int?, observations: String?
+    ): Result<Unit> = service.updateProductionCycle(cycleId, pondId, speciesId, startDate, endDate, initialFishCount, initialAverageWeightGrams, initialAgeDays, observations)
+
     override suspend fun finalizeProductionCycle(cycleId: Int, pondId: Int, speciesId: Int, startDate: String): Result<Unit> =
         service.finalizeProductionCycle(cycleId, pondId, speciesId, startDate)
 
