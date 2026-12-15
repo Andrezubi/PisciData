@@ -315,8 +315,7 @@ fun BiometriaTab(
                 }
             }
         }
-        if (biometricToDelete != null) {
-            val target = biometricToDelete!!
+        biometricToDelete?.let { target ->
             ConfirmDeleteDialog(
                 title = "Eliminar biometría",
                 message = "¿Deseas eliminar la biometría del ${target.measurementDate}?",

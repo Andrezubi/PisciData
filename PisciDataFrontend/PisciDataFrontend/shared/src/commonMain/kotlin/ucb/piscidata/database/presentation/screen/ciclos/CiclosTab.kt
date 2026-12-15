@@ -262,8 +262,7 @@ fun CiclosTab(
             }
         }
 
-        if (cicloToDelete != null) {
-            val target = cicloToDelete!!
+        cicloToDelete?.let { target ->
             ConfirmDeleteDialog(
                 title = "Eliminar ciclo",
                 message = "¿Seguro que deseas eliminar permanentemente el ciclo ${target.id} (${target.estanque})? Esta acción no se puede deshacer.",

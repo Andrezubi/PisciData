@@ -43,4 +43,6 @@ sealed interface DatabaseEvent {
     data class DeleteCiclo(val id: String) : DatabaseEvent
     data class ToggleCicloExpand(val id: String) : DatabaseEvent
     data class UpdateInventoryQty(val id: Int, val newQty: Int) : DatabaseEvent
+    data class DeletePond(val id: Int) : DatabaseEvent
+    data class DeleteInventoryItem(val id: Int) : DatabaseEvent
 }

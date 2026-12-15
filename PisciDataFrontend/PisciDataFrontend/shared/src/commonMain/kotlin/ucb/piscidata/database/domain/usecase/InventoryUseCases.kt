@@ -22,3 +22,7 @@ class CreateSupplyUseCase(private val repository: InventoryRepository) {
 class UpdateInventoryQtyUseCase(private val repository: InventoryRepository) {
     suspend operator fun invoke(id: Int, newQty: Int): Result<Unit> = repository.updateInventoryQty(id, newQty)
 }
+
+class DeleteInventoryItemUseCase(private val repository: InventoryRepository) {
+    suspend operator fun invoke(id: Int): Result<Unit> = repository.deleteInventoryItem(id)
+}

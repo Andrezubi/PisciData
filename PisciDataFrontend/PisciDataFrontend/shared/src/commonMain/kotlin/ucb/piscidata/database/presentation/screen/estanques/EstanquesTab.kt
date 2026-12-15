@@ -16,9 +16,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import ucb.piscidata.database.data.service.PondService
 import ucb.piscidata.database.domain.model.Pond
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
@@ -29,12 +26,9 @@ import ucb.piscidata.ui.components.DeleteIcon
 @Composable
 fun EstanquesTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel? = null,
-    pondService: PondService = koinInject()
+    viewModel: DatabaseViewModel? = null
 ) {
-    val scope = rememberCoroutineScope()
     var pondToDelete by remember { mutableStateOf<Pond?>(null) }
-    var isDeleting by remember { mutableStateOf(false) }
     val filtered = state.ponds.filter {
         state.searchQuery.isBlank() ||
             it.code.contains(state.searchQuery, true) ||
@@ -178,20 +172,13 @@ fun EstanquesTab(
         }
     }
 
-    if (pondToDelete != null) {
-        val target = pondToDelete!!
+    pondToDelete?.let { target ->
         ConfirmDeleteDialog(
             title = "Eliminar estanque",
             message = "¿Seguro que deseas eliminar el estanque ${target.code} (${target.nombre})? Esta acción es irreversible.",
-            isDeleting = isDeleting,
             onConfirm = {
-                isDeleting = true
-                scope.launch {
-                    pondService.deletePond(target.id)
-                    isDeleting = false
-                    pondToDelete = null
-                    viewModel?.emitEvent(DatabaseEvent.LoadData)
-                }
+                viewModel?.emitEvent(DatabaseEvent.DeletePond(target.id))
+                pondToDelete = null
             },
             onDismiss = { pondToDelete = null }
         )

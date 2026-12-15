@@ -17,9 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import ucb.piscidata.database.data.service.InventoryService
 import ucb.piscidata.database.domain.model.InvCategory
 import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
@@ -31,12 +28,9 @@ import ucb.piscidata.ui.components.DeleteIcon
 @Composable
 fun InventarioTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel,
-    inventoryService: InventoryService = koinInject()
+    viewModel: DatabaseViewModel
 ) {
-    val scope = rememberCoroutineScope()
     var itemToDelete by remember { mutableStateOf<InvItem?>(null) }
-    var isDeleting by remember { mutableStateOf(false) }
     val filtered = state.inventory.filter {
         state.searchQuery.isBlank() ||
             it.name.contains(state.searchQuery, true) ||
@@ -235,20 +229,13 @@ fun InventarioTab(
         }
     }
 
-    if (itemToDelete != null) {
-        val target = itemToDelete!!
+    itemToDelete?.let { target ->
         ConfirmDeleteDialog(
             title = "Eliminar del inventario",
             message = "¿Seguro que deseas eliminar «${target.name}» del inventario?",
-            isDeleting = isDeleting,
             onConfirm = {
-                isDeleting = true
-                scope.launch {
-                    inventoryService.deleteInventoryItem(target.id)
-                    isDeleting = false
-                    itemToDelete = null
-                    viewModel.emitEvent(DatabaseEvent.LoadData)
-                }
+                viewModel.emitEvent(DatabaseEvent.DeleteInventoryItem(target.id))
+                itemToDelete = null
             },
             onDismiss = { itemToDelete = null }
         )

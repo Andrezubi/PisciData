@@ -272,8 +272,7 @@ fun WaterQualityTab(
         }
     }
 
-    if (recordToDelete != null) {
-        val target = recordToDelete!!
+    recordToDelete?.let { target ->
         ConfirmDeleteDialog(
             title = "Eliminar medición de agua",
             message = "¿Deseas eliminar el control de calidad de agua del ${target.measurementDate} (${target.pondCode})?",

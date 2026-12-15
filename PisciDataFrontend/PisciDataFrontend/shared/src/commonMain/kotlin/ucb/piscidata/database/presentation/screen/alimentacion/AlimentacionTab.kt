@@ -343,8 +343,7 @@ fun AlimentacionTab(
                 }
             )
 
-            if (feedingToDelete != null) {
-                val target = feedingToDelete!!
+            feedingToDelete?.let { target ->
                 ConfirmDeleteDialog(
                     title = "Eliminar alimentación",
                     message = "¿Deseas eliminar el registro de ${target.quantityKg} kg (${target.feedingDate})?",

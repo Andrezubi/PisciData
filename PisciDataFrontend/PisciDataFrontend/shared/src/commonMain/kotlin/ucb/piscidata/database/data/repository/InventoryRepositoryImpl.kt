@@ -17,4 +17,5 @@ class InventoryRepositoryImpl(
     ): Result<Unit> = service.createSupply(name, category, quantity, unit, minimumStock)
 
     override suspend fun updateInventoryQty(id: Int, newQty: Int): Result<Unit> = service.updateInventoryQty(id, newQty)
+    override suspend fun deleteInventoryItem(id: Int): Result<Unit> = service.deleteInventoryItem(id)
 }

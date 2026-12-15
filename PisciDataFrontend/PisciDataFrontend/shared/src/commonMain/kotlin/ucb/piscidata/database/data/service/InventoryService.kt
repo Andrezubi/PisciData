@@ -146,7 +146,7 @@ class InventoryService {
 
     suspend fun deleteInventoryItem(id: Int): Result<Unit> {
         val token = sessionManager.token.value
-        val path = if (id >= 10000) "/api/supplies/${id - 10000}" else "/api/feeds/$id"
+        val path = InventoryIdCodec.itemEndpoint(id)
         var lastError: Exception? = null
         for (url in RemoteBackendConfig.urlsFor(path)) {
             try {

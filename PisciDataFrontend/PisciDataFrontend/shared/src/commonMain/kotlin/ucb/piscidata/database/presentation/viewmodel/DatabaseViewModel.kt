@@ -17,10 +17,12 @@ class DatabaseViewModel(
     private val toggleCicloExpandUseCase: ToggleCicloExpandUseCase,
     private val getPondsUseCase: GetPondsUseCase,
     private val createPondUseCase: CreatePondUseCase,
+    private val deletePondUseCase: DeletePondUseCase,
     private val getInventoryUseCase: GetInventoryUseCase,
     private val createFeedUseCase: CreateFeedUseCase,
     private val createSupplyUseCase: CreateSupplyUseCase,
     private val updateInventoryQtyUseCase: UpdateInventoryQtyUseCase,
+    private val deleteInventoryItemUseCase: DeleteInventoryItemUseCase,
     private val getSpeciesUseCase: GetSpeciesUseCase
 ) : ViewModel() {
 
@@ -57,6 +59,8 @@ class DatabaseViewModel(
             is DatabaseEvent.DeleteCiclo -> deleteCiclo(event.id)
             is DatabaseEvent.ToggleCicloExpand -> toggleExpand(event.id)
             is DatabaseEvent.UpdateInventoryQty -> updateInventoryQty(event.id, event.newQty)
+            is DatabaseEvent.DeletePond -> deletePond(event.id)
+            is DatabaseEvent.DeleteInventoryItem -> deleteInventoryItem(event.id)
         }
     }
 
@@ -229,6 +233,28 @@ class DatabaseViewModel(
                 getInventoryUseCase().onSuccess { inv ->
                     _state.update { it.copy(inventory = inv) }
                 }
+            }
+        }
+    }
+
+    private fun deletePond(id: Int) {
+        viewModelScope.launch {
+            deletePondUseCase(id).onSuccess {
+                getPondsUseCase().onSuccess { ponds -> _state.update { it.copy(ponds = ponds) } }
+                _effect.emit(DatabaseEffect.ShowToast("Estanque eliminado"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo eliminar el estanque"))
+            }
+        }
+    }
+
+    private fun deleteInventoryItem(id: Int) {
+        viewModelScope.launch {
+            deleteInventoryItemUseCase(id).onSuccess {
+                getInventoryUseCase().onSuccess { inv -> _state.update { it.copy(inventory = inv) } }
+                _effect.emit(DatabaseEffect.ShowToast("Ítem eliminado del inventario"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo eliminar el ítem"))
             }
         }
     }

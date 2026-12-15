@@ -409,8 +409,7 @@ fun TasksScreen(
             }
         )
 
-        if (taskToDelete != null) {
-            val target = taskToDelete!!
+        taskToDelete?.let { target ->
             ConfirmDeleteDialog(
                 title = "Eliminar tarea",
                 message = "¿Deseas eliminar la tarea «${target.title}»?",
