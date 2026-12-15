@@ -1,14 +1,7 @@
 package ucb.piscidata.tasks.data.service
 
-import io.ktor.client.call.body
-import io.ktor.client.request.*
-import io.ktor.client.statement.HttpResponse
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
-import org.koin.mp.KoinPlatform
-import ucb.piscidata.data.remote.ApiClient
-import ucb.piscidata.data.remote.RemoteBackendConfig
+import ucb.piscidata.data.remote.RemoteHttpExecutor
 import ucb.piscidata.session.SessionManager
 import ucb.piscidata.tasks.domain.model.TaskCategory
 import ucb.piscidata.tasks.domain.model.TaskModel
@@ -51,53 +44,31 @@ data class UpdateTaskRequestDto(
     val completed: Boolean = false
 )
 
-class TaskService {
-    private val client = ApiClient.client
-    private val sessionManager: SessionManager by lazy { KoinPlatform.getKoin().get() }
-
+class TaskService(
+    private val http: RemoteHttpExecutor,
+    private val sessionManager: SessionManager
+) {
     suspend fun getTasks(): Result<List<TaskModel>> {
-        val currentFarmId = sessionManager.selectedFarmId.value
-        val path = if (currentFarmId > 0) "$TASKS_BASE_PATH/farm/$currentFarmId" else TASKS_BASE_PATH
-        var lastError: Throwable? = null
-        val token = sessionManager.token.value
-        for (url in RemoteBackendConfig.urlsFor(path)) {
-            try {
-                val response = client.get(url) {
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                }
-                if (response.status.value in 200..299) {
-                    val dtos: List<TaskResponseDto> = response.body()
-                    return Result.success(dtos.map { it.toModel() })
-                }
-                lastError = Exception("Error HTTP ${response.status.value} al cargar tareas")
-            } catch (e: Exception) {
-                lastError = e
-            }
+        val farmId = sessionManager.selectedFarmId.value
+        val path = if (farmId > 0) "$TASKS_BASE_PATH/farm/$farmId" else TASKS_BASE_PATH
+        return http.get<List<TaskResponseDto>>(path, "cargar tareas").map { dtos ->
+            dtos.map { it.toModel() }
         }
-        return Result.failure(lastError ?: Exception("No se pudo conectar al servidor de tareas"))
     }
 
     suspend fun toggleTask(id: Long): Result<List<TaskModel>> =
-        executeAndReload("$TASKS_BASE_PATH/$id/toggle", "actualizar tarea") { url, token ->
-            client.patch(url) { if (!token.isNullOrBlank()) header("Authorization", "Bearer $token") }
-        }
+        http.patchEmpty("$TASKS_BASE_PATH/$id/toggle", "actualizar tarea").flatMap { getTasks() }
 
     suspend fun addTask(task: TaskModel): Result<List<TaskModel>> {
-        val currentFarmId = sessionManager.selectedFarmId.value
-        if (currentFarmId <= 0) return Result.failure(Exception("Selecciona una granja primero para crear tareas."))
+        val farmId = sessionManager.selectedFarmId.value
+        if (farmId <= 0) return Result.failure(Exception("Selecciona una granja primero para crear tareas."))
         val body = CreateTaskRequestDto(
-            farmId = currentFarmId,
+            farmId = farmId,
             title = task.title,
             description = task.detail.ifBlank { null },
             priority = task.priority.toApiValue()
         )
-        return executeAndReload(TASKS_BASE_PATH, "crear tarea") { url, token ->
-            client.post(url) {
-                contentType(ContentType.Application.Json)
-                if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                setBody(body)
-            }
-        }
+        return http.postUnit(TASKS_BASE_PATH, body, "crear tarea").flatMap { getTasks() }
     }
 
     suspend fun updateTask(
@@ -113,38 +84,14 @@ class TaskService {
             priority = priority.toApiValue(),
             completed = completed
         )
-        return executeAndReload("$TASKS_BASE_PATH/$id", "editar tarea") { url, token ->
-            client.put(url) {
-                contentType(ContentType.Application.Json)
-                if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                setBody(body)
-            }
-        }
+        return http.putUnit("$TASKS_BASE_PATH/$id", body, "editar tarea").flatMap { getTasks() }
     }
 
     suspend fun deleteTask(id: Long): Result<List<TaskModel>> =
-        executeAndReload("$TASKS_BASE_PATH/$id", "eliminar tarea") { url, token ->
-            client.delete(url) { if (!token.isNullOrBlank()) header("Authorization", "Bearer $token") }
-        }
+        http.deleteUnit("$TASKS_BASE_PATH/$id", "eliminar tarea").flatMap { getTasks() }
 
-    private suspend fun executeAndReload(
-        path: String,
-        actionLabel: String,
-        request: suspend (url: String, token: String?) -> HttpResponse
-    ): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
-        var lastError: Throwable? = null
-        for (url in RemoteBackendConfig.urlsFor(path)) {
-            try {
-                val response = request(url, token)
-                if (response.status.value in 200..299) return getTasks()
-                lastError = Exception("Error HTTP ${response.status.value} al $actionLabel")
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        return Result.failure(lastError ?: Exception("No se pudo $actionLabel"))
-    }
+    private suspend fun <T> Result<Unit>.flatMap(next: suspend () -> Result<T>): Result<T> =
+        fold(onSuccess = { next() }, onFailure = { Result.failure(it) })
 
     private fun TaskPriority.toApiValue(): String = when (this) {
         TaskPriority.ALTA -> PRIORITY_HIGH
@@ -155,9 +102,9 @@ class TaskService {
     private fun TaskResponseDto.toModel(): TaskModel {
         val text = "$title ${description.orEmpty()}".lowercase()
         val category = when {
-            listOf("aliment", "ración", "racion", "kg").any(text::contains) -> TaskCategory.ALIMENTACION
-            listOf("biometr", "pesar", "muestra").any(text::contains) -> TaskCategory.BIOMETRIA
-            listOf("ph", "oxígeno", "oxigeno", "agua", "parámetro").any(text::contains) -> TaskCategory.PARAMETROS
+            FEEDING_KEYWORDS.any(text::contains) -> TaskCategory.ALIMENTACION
+            BIOMETRY_KEYWORDS.any(text::contains) -> TaskCategory.BIOMETRIA
+            WATER_KEYWORDS.any(text::contains) -> TaskCategory.PARAMETROS
             else -> TaskCategory.OTRO
         }
         val mappedPriority = when (priority.trim().lowercase()) {
@@ -171,8 +118,15 @@ class TaskService {
             category = category,
             title = title,
             detail = description.orEmpty(),
-            estanque = pondName?.ifBlank { "General" } ?: "General",
+            estanque = pondName?.ifBlank { DEFAULT_POND_LABEL } ?: DEFAULT_POND_LABEL,
             priority = mappedPriority
         )
+    }
+
+    private companion object {
+        const val DEFAULT_POND_LABEL = "General"
+        val FEEDING_KEYWORDS = listOf("aliment", "ración", "racion", "kg")
+        val BIOMETRY_KEYWORDS = listOf("biometr", "pesar", "muestra")
+        val WATER_KEYWORDS = listOf("ph", "oxígeno", "oxigeno", "agua", "parámetro")
     }
 }

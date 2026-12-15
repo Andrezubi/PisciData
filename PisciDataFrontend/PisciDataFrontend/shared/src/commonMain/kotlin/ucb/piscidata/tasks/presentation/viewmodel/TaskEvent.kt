@@ -15,4 +15,11 @@ sealed interface TaskEvent {
     data class UpdateNewEstanque(val estanque: String) : TaskEvent
     data class UpdateNewPriority(val priority: TaskPriority) : TaskEvent
     object AddTask : TaskEvent
+    data class UpdateTask(
+        val id: Long,
+        val title: String,
+        val detail: String,
+        val priority: TaskPriority,
+        val completed: Boolean
+    ) : TaskEvent
 }

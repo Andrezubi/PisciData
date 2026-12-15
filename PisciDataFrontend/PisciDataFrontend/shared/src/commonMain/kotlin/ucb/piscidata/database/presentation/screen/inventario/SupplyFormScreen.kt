@@ -79,9 +79,7 @@ fun SupplyFormScreen(
             }
         }
 
-        if (errorMsg != null) {
-            Text(errorMsg!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-        }
+        errorMsg?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
 
         Column(
             modifier = Modifier.fillMaxWidth(),

@@ -10,8 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.koin.compose.koinInject
-import ucb.piscidata.database.data.service.InventoryService
 import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
@@ -21,8 +19,7 @@ import ucb.piscidata.ui.theme.PisciColors
 @Composable
 fun InventarioTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel,
-    inventoryService: InventoryService = koinInject()
+    viewModel: DatabaseViewModel
 ) {
     var editingItem by remember { mutableStateOf<InvItem?>(null) }
 
@@ -33,7 +30,12 @@ fun InventarioTab(
     }
 
     if (filteredItems.isEmpty()) {
-        EmptyInventoryPlaceholder()
+        Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Inventario vacío", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
+                Text("Usa «+ Agregar ítem» para registrar alimento o suministros.", fontSize = 12.sp, color = PisciColors.SlateMuted)
+            }
+        }
         return
     }
 
@@ -46,13 +48,9 @@ fun InventarioTab(
             InventoryItemCard(
                 item = item,
                 onDecrement = {
-                    if (item.qty > 0) {
-                        viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
-                    }
+                    if (item.qty > 0) viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
                 },
-                onIncrement = {
-                    viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1))
-                },
+                onIncrement = { viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1)) },
                 onEditClick = { editingItem = item }
             )
         }
@@ -61,37 +59,8 @@ fun InventarioTab(
     editingItem?.let { item ->
         EditInventoryItemDialog(
             item = item,
-            inventoryService = inventoryService,
-            onSaved = {
-                editingItem = null
-                viewModel.emitEvent(DatabaseEvent.LoadData)
-            },
+            onSubmitEvent = { viewModel.emitEvent(it) },
             onDismiss = { editingItem = null }
         )
-    }
-}
-
-@Composable
-private fun EmptyInventoryPlaceholder() {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "Inventario vacío",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = PisciColors.InkPrimary
-            )
-            Text(
-                text = "Usa «+ Agregar ítem» para registrar alimento o suministros.",
-                fontSize = 12.sp,
-                color = PisciColors.SlateMuted
-            )
-        }
     }
 }

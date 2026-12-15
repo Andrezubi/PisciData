@@ -20,21 +20,26 @@ val domainModule = module {
     factory { GetFarmsUseCase(get()) }
     factory { GetCiclosUseCase(get()) }
     factory { CreateProductionCycleUseCase(get()) }
+    factory { UpdateProductionCycleUseCase(get()) }
     factory { FinalizeProductionCycleUseCase(get()) }
     factory { SaveCicloUseCase(get()) }
     factory { DeleteCicloUseCase(get()) }
     factory { ToggleCicloExpandUseCase(get()) }
     factory { GetPondsUseCase(get()) }
     factory { CreatePondUseCase(get()) }
+    factory { UpdatePondUseCase(get()) }
     factory { GetInventoryUseCase(get()) }
     factory { CreateFeedUseCase(get()) }
     factory { CreateSupplyUseCase(get()) }
     factory { UpdateInventoryQtyUseCase(get()) }
+    factory { UpdateFeedUseCase(get()) }
+    factory { UpdateSupplyUseCase(get()) }
     factory { GetSpeciesUseCase(get()) }
 
     factory { GetTasksUseCase(get()) }
     factory { ToggleTaskUseCase(get()) }
     factory { AddTaskUseCase(get()) }
+    factory { UpdateTaskUseCase(get()) }
     factory { DeleteTaskUseCase(get()) }
 
     factory { GetMyFarmsUseCase(get()) }

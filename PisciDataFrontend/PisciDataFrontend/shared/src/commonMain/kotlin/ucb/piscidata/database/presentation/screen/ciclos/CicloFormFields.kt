@@ -15,14 +15,19 @@ import ucb.piscidata.database.domain.model.Pond
 import ucb.piscidata.database.domain.model.SpeciesModel
 import ucb.piscidata.ui.theme.PisciColors
 
-@Composable
-fun PondDropdownField(
-    selectedPondName: String,
-    ponds: List<Pond>,
-    onSelectPond: (Int) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
+data class CycleFormDraft(
+    val pondId: Int,
+    val speciesId: Int,
+    val startDate: String,
+    val initialFishCount: String,
+    val initialWeightGrams: String,
+    val initialAgeDays: String,
+    val observations: String
+)
 
+@Composable
+fun PondDropdownField(selectedPondName: String, ponds: List<Pond>, onSelectPond: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = selectedPondName,
@@ -34,31 +39,17 @@ fun PondDropdownField(
             shape = RoundedCornerShape(10.dp)
         )
         Box(modifier = Modifier.matchParentSize().clickable { expanded = true })
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth(0.9f)
-        ) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.fillMaxWidth(0.9f)) {
             ponds.forEach { pond ->
-                val isAvailable = pond.cicloActivo == null
+                val isFree = pond.cicloActivo == null
                 DropdownMenuItem(
                     text = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("${pond.code} - ${pond.nombre}", fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = if (isAvailable) "(Disponible)" else "(En uso)",
-                                color = if (isAvailable) PisciColors.SuccessGreen else PisciColors.SlateMuted,
-                                fontSize = 11.sp
-                            )
+                            Text(if (isFree) "(Disponible)" else "(En uso)", color = if (isFree) PisciColors.SuccessGreen else PisciColors.SlateMuted, fontSize = 11.sp)
                         }
                     },
-                    onClick = {
-                        onSelectPond(pond.id)
-                        expanded = false
-                    }
+                    onClick = { onSelectPond(pond.id); expanded = false }
                 )
             }
         }
@@ -66,13 +57,8 @@ fun PondDropdownField(
 }
 
 @Composable
-fun SpeciesDropdownField(
-    selectedSpeciesName: String,
-    speciesList: List<SpeciesModel>,
-    onSelectSpecies: (Int) -> Unit
-) {
+fun SpeciesDropdownField(selectedSpeciesName: String, speciesList: List<SpeciesModel>, onSelectSpecies: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-
     Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = selectedSpeciesName,
@@ -84,18 +70,11 @@ fun SpeciesDropdownField(
             shape = RoundedCornerShape(10.dp)
         )
         Box(modifier = Modifier.matchParentSize().clickable { expanded = true })
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth(0.9f)
-        ) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.fillMaxWidth(0.9f)) {
             speciesList.forEach { species ->
                 DropdownMenuItem(
                     text = { Text(species.commonName, fontWeight = FontWeight.Medium) },
-                    onClick = {
-                        onSelectSpecies(species.id)
-                        expanded = false
-                    }
+                    onClick = { onSelectSpecies(species.id); expanded = false }
                 )
             }
         }
@@ -103,21 +82,10 @@ fun SpeciesDropdownField(
 }
 
 @Composable
-fun CycleNumericFields(
-    startDate: String,
-    onStartDateChange: (String) -> Unit,
-    initialFishCount: String,
-    onFishCountChange: (String) -> Unit,
-    initialWeightGrams: String,
-    onWeightChange: (String) -> Unit,
-    initialAgeDays: String,
-    onAgeDaysChange: (String) -> Unit,
-    observations: String,
-    onObservationsChange: (String) -> Unit
-) {
+fun CycleNumericFields(draft: CycleFormDraft, onDraftChange: (CycleFormDraft) -> Unit) {
     OutlinedTextField(
-        value = startDate,
-        onValueChange = onStartDateChange,
+        value = draft.startDate,
+        onValueChange = { onDraftChange(draft.copy(startDate = it)) },
         label = { Text("Fecha de inicio (YYYY-MM-DD) *") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
@@ -125,8 +93,8 @@ fun CycleNumericFields(
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
-            value = initialFishCount,
-            onValueChange = onFishCountChange,
+            value = draft.initialFishCount,
+            onValueChange = { onDraftChange(draft.copy(initialFishCount = it)) },
             label = { Text("Cantidad peces") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
@@ -134,8 +102,8 @@ fun CycleNumericFields(
             shape = RoundedCornerShape(10.dp)
         )
         OutlinedTextField(
-            value = initialWeightGrams,
-            onValueChange = onWeightChange,
+            value = draft.initialWeightGrams,
+            onValueChange = { onDraftChange(draft.copy(initialWeightGrams = it)) },
             label = { Text("Peso inic. (g)") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
@@ -144,8 +112,8 @@ fun CycleNumericFields(
         )
     }
     OutlinedTextField(
-        value = initialAgeDays,
-        onValueChange = onAgeDaysChange,
+        value = draft.initialAgeDays,
+        onValueChange = { onDraftChange(draft.copy(initialAgeDays = it)) },
         label = { Text("Edad inicial (días)") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
@@ -153,8 +121,8 @@ fun CycleNumericFields(
         shape = RoundedCornerShape(10.dp)
     )
     OutlinedTextField(
-        value = observations,
-        onValueChange = onObservationsChange,
+        value = draft.observations,
+        onValueChange = { onDraftChange(draft.copy(observations = it)) },
         label = { Text("Observaciones") },
         minLines = 3,
         maxLines = 5,
@@ -162,4 +130,3 @@ fun CycleNumericFields(
         shape = RoundedCornerShape(10.dp)
     )
 }
-

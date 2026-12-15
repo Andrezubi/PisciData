@@ -11,18 +11,17 @@ import androidx.compose.ui.unit.sp
 import ucb.piscidata.tasks.domain.model.TaskPriority
 import ucb.piscidata.ui.theme.PisciColors
 
-/**
- * Diálogo único reutilizable tanto para crear como para editar una tarea.
- */
+data class TaskFormDraft(
+    val title: String = "",
+    val detail: String = "",
+    val priority: TaskPriority = TaskPriority.MEDIA
+)
+
 @Composable
 fun TaskFormDialog(
     dialogTitle: String,
-    title: String,
-    onTitleChange: (String) -> Unit,
-    detail: String,
-    onDetailChange: (String) -> Unit,
-    priority: TaskPriority,
-    onPriorityChange: (TaskPriority) -> Unit,
+    draft: TaskFormDraft,
+    onDraftChange: (TaskFormDraft) -> Unit,
     isSaving: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -31,36 +30,30 @@ fun TaskFormDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         containerColor = PisciColors.White,
         shape = RoundedCornerShape(22.dp),
-        title = {
-            Text(dialogTitle, fontWeight = FontWeight.ExtraBold, color = PisciColors.InkPrimary)
-        },
+        title = { Text(dialogTitle, fontWeight = FontWeight.ExtraBold, color = PisciColors.InkPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = title,
-                    onValueChange = onTitleChange,
+                    value = draft.title,
+                    onValueChange = { onDraftChange(draft.copy(title = it)) },
                     label = { Text("Actividad a realizar") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = detail,
-                    onValueChange = onDetailChange,
+                    value = draft.detail,
+                    onValueChange = { onDraftChange(draft.copy(detail = it)) },
                     label = { Text("Detalle opcional (ej. 5 kg F1)") },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text("Prioridad", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PisciColors.SlateMuted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        TaskPriority.ALTA to "Alta",
-                        TaskPriority.MEDIA to "Media",
-                        TaskPriority.BAJA to "Baja"
-                    ).forEach { (option, label) ->
+                    PRIORITY_OPTIONS.forEach { (option, label) ->
                         FilterChip(
-                            selected = priority == option,
-                            onClick = { onPriorityChange(option) },
+                            selected = draft.priority == option,
+                            onClick = { onDraftChange(draft.copy(priority = option)) },
                             label = { Text(label, fontSize = 12.sp) }
                         )
                     }
@@ -70,15 +63,11 @@ fun TaskFormDialog(
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                enabled = !isSaving && title.isNotBlank(),
+                enabled = !isSaving && draft.title.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = PisciColors.BrandBlue),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = if (isSaving) "Guardando…" else "Guardar",
-                    color = PisciColors.White,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(if (isSaving) "Guardando…" else "Guardar", color = PisciColors.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -89,3 +78,8 @@ fun TaskFormDialog(
     )
 }
 
+private val PRIORITY_OPTIONS = listOf(
+    TaskPriority.ALTA to "Alta",
+    TaskPriority.MEDIA to "Media",
+    TaskPriority.BAJA to "Baja"
+)

@@ -43,4 +43,25 @@ sealed interface DatabaseEvent {
     data class DeleteCiclo(val id: String) : DatabaseEvent
     data class ToggleCicloExpand(val id: String) : DatabaseEvent
     data class UpdateInventoryQty(val id: Int, val newQty: Int) : DatabaseEvent
+
+    data class UpdateProductionCycle(
+        val cycleId: Int, val pondId: Int, val speciesId: Int, val startDate: String,
+        val endDate: String?, val initialFishCount: Int?, val initialAverageWeightGrams: Double?,
+        val initialAgeDays: Int?, val observations: String?
+    ) : DatabaseEvent
+
+    data class UpdatePond(
+        val id: Int, val code: String, val name: String?, val shape: String?,
+        val depth: Double?, val area: Double?
+    ) : DatabaseEvent
+
+    data class UpdateFeed(
+        val feedId: Int, val brand: String, val proteinPercentage: Double?,
+        val pelletSizeMm: Double?, val stockKg: Double?, val minimumStockKg: Double?
+    ) : DatabaseEvent
+
+    data class UpdateSupply(
+        val supplyBackendId: Int, val name: String, val category: String?,
+        val quantity: Double, val unit: String, val minimumStock: Double?
+    ) : DatabaseEvent
 }

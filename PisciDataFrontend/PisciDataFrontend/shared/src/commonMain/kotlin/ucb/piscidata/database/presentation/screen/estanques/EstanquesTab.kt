@@ -10,8 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.koin.compose.koinInject
-import ucb.piscidata.database.data.service.PondService
 import ucb.piscidata.database.domain.model.Pond
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
@@ -21,8 +19,7 @@ import ucb.piscidata.ui.theme.PisciColors
 @Composable
 fun EstanquesTab(
     state: DatabaseState,
-    viewModel: DatabaseViewModel? = null,
-    pondService: PondService = koinInject()
+    viewModel: DatabaseViewModel? = null
 ) {
     var editingPond by remember { mutableStateOf<Pond?>(null) }
 
@@ -33,7 +30,12 @@ fun EstanquesTab(
     }
 
     if (filteredPonds.isEmpty()) {
-        EmptyPondsPlaceholder()
+        Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Sin estanques encontrados", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
+                Text("Usa «+ Estanque» para registrar infraestructura.", fontSize = 12.sp, color = PisciColors.SlateMuted)
+            }
+        }
         return
     }
 
@@ -43,47 +45,15 @@ fun EstanquesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(filteredPonds, key = { it.id }) { pond ->
-            PondCard(
-                pond = pond,
-                onEditClick = { editingPond = pond }
-            )
+            PondCard(pond = pond, onEditClick = { editingPond = pond })
         }
     }
 
     editingPond?.let { pond ->
         EditPondDialog(
             pond = pond,
-            pondService = pondService,
-            onSaved = {
-                editingPond = null
-                viewModel?.emitEvent(DatabaseEvent.LoadData)
-            },
+            onSubmitEvent = { viewModel?.emitEvent(it) },
             onDismiss = { editingPond = null }
         )
-    }
-}
-
-@Composable
-private fun EmptyPondsPlaceholder() {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = "Sin estanques encontrados",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = PisciColors.InkPrimary
-            )
-            Text(
-                text = "Usa «+ Estanque» para registrar infraestructura.",
-                fontSize = 12.sp,
-                color = PisciColors.SlateMuted
-            )
-        }
     }
 }

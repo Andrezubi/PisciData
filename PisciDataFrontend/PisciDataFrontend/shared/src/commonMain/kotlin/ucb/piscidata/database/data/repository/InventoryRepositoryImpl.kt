@@ -17,4 +17,12 @@ class InventoryRepositoryImpl(
     ): Result<Unit> = service.createSupply(name, category, quantity, unit, minimumStock)
 
     override suspend fun updateInventoryQty(id: Int, newQty: Int): Result<Unit> = service.updateInventoryQty(id, newQty)
+
+    override suspend fun updateFeed(
+        feedId: Int, brand: String, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?
+    ): Result<Unit> = service.updateFeed(feedId, brand, proteinPercentage, pelletSizeMm, stockKg, minimumStockKg)
+
+    override suspend fun updateSupply(
+        supplyBackendId: Int, name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?
+    ): Result<Unit> = service.updateSupply(supplyBackendId, name, category, quantity, unit, minimumStock)
 }

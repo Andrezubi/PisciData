@@ -9,6 +9,7 @@ import ucb.piscidata.chat.data.datasource.ChatRemoteDataSource
 import ucb.piscidata.chat.data.repository.ChatRepositoryImpl
 import ucb.piscidata.chat.data.service.ChatService
 import ucb.piscidata.chat.domain.repository.ChatRepository
+import ucb.piscidata.data.remote.RemoteHttpExecutor
 import ucb.piscidata.database.data.repository.FarmLookupRepositoryImpl
 import ucb.piscidata.database.data.repository.InventoryRepositoryImpl
 import ucb.piscidata.database.data.repository.PondRepositoryImpl
@@ -42,6 +43,7 @@ import ucb.piscidata.reports.data.service.ReportService
 
 val dataModule = module {
     single { SessionManager() }
+    single { RemoteHttpExecutor(get()) }
     single<AuthRemoteDataSource> { AuthService() }
     single<AuthRepository> { AuthRepositoryImpl(get()) }
 
@@ -49,13 +51,13 @@ val dataModule = module {
     single<ChatRepository> { ChatRepositoryImpl(get()) }
 
     // Database services and repositories
-    single { ProductionCycleService() }
+    single { ProductionCycleService(get()) }
     single<ProductionCycleRepository> { ProductionCycleRepositoryImpl(get()) }
 
-    single { PondService(get()) }
+    single { PondService(get(), get(), get()) }
     single<PondRepository> { PondRepositoryImpl(get()) }
 
-    single { InventoryService() }
+    single { InventoryService(get(), get()) }
     single<InventoryRepository> { InventoryRepositoryImpl(get()) }
 
     single { FeedingService() }
@@ -67,7 +69,7 @@ val dataModule = module {
     single { FarmLookupService() }
     single<FarmLookupRepository> { FarmLookupRepositoryImpl(get()) }
 
-    single { TaskService() }
+    single { TaskService(get(), get()) }
     single<TaskRepository> { TaskRepositoryImpl(get()) }
 
     single<FarmRemoteDataSource> { FarmService() }

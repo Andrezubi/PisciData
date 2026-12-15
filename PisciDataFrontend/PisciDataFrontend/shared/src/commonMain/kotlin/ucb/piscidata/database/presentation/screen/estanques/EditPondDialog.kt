@@ -8,72 +8,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
-import ucb.piscidata.database.data.service.PondService
 import ucb.piscidata.database.domain.model.Pond
+import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.ui.theme.PisciColors
 
 @Composable
 fun EditPondDialog(
     pond: Pond,
-    pondService: PondService,
-    onSaved: () -> Unit,
+    onSubmitEvent: (DatabaseEvent.UpdatePond) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     var code by remember(pond) { mutableStateOf(pond.code) }
     var name by remember(pond) { mutableStateOf(pond.nombre) }
     var area by remember(pond) { mutableStateOf(pond.area.toString()) }
     var depth by remember(pond) { mutableStateOf(pond.profundidad.toString()) }
     var errorMessage by remember(pond) { mutableStateOf<String?>(null) }
-    var isSaving by remember { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = { if (!isSaving) onDismiss() },
+        onDismissRequest = onDismiss,
         containerColor = PisciColors.White,
         shape = RoundedCornerShape(20.dp),
         title = {
-            Text(
-                text = "Editar estanque ${pond.code}",
-                fontWeight = FontWeight.ExtraBold,
-                color = PisciColors.InkPrimary
-            )
+            Text("Editar estanque ${pond.code}", fontWeight = FontWeight.ExtraBold, color = PisciColors.InkPrimary)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it; errorMessage = null },
-                    label = { Text("Código *") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; errorMessage = null },
-                    label = { Text("Nombre") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                OutlinedTextField(code, { code = it; errorMessage = null }, label = { Text("Código *") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it; errorMessage = null }, label = { Text("Nombre") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = area,
-                        onValueChange = { area = it },
-                        label = { Text("Área (m²)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = depth,
-                        onValueChange = { depth = it },
-                        label = { Text("Prof. (m)") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    )
+                    OutlinedTextField(area, { area = it }, label = { Text("Área (m²)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
+                    OutlinedTextField(depth, { depth = it }, label = { Text("Prof. (m)") }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f))
                 }
                 errorMessage?.let { Text(it, color = PisciColors.DangerRed, fontSize = 12.sp) }
             }
@@ -85,9 +49,8 @@ fun EditPondDialog(
                         errorMessage = "El código es obligatorio"
                         return@Button
                     }
-                    isSaving = true
-                    scope.launch {
-                        val result = pondService.updatePond(
+                    onSubmitEvent(
+                        DatabaseEvent.UpdatePond(
                             id = pond.id,
                             code = code.trim(),
                             name = name.trim().ifBlank { null },
@@ -95,25 +58,17 @@ fun EditPondDialog(
                             depth = depth.toDoubleOrNull(),
                             area = area.toDoubleOrNull()
                         )
-                        isSaving = false
-                        result.fold(
-                            onSuccess = { onSaved() },
-                            onFailure = { errorMessage = it.message ?: "No se pudo actualizar" }
-                        )
-                    }
+                    )
+                    onDismiss()
                 },
-                enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = PisciColors.BrandBlue),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Text(if (isSaving) "Guardando…" else "Guardar", color = PisciColors.White, fontWeight = FontWeight.Bold)
+                Text("Guardar", color = PisciColors.White, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (!isSaving) onDismiss() }) {
-                Text("Cancelar", color = PisciColors.SlateMuted)
-            }
+            TextButton(onClick = onDismiss) { Text("Cancelar", color = PisciColors.SlateMuted) }
         }
     )
 }
-

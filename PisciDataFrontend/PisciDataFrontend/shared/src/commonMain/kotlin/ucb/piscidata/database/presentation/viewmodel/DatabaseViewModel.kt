@@ -11,16 +11,20 @@ class DatabaseViewModel(
     private val getFarmsUseCase: GetFarmsUseCase,
     private val getCiclosUseCase: GetCiclosUseCase,
     private val createProductionCycleUseCase: CreateProductionCycleUseCase,
+    private val updateProductionCycleUseCase: UpdateProductionCycleUseCase,
     private val finalizeProductionCycleUseCase: FinalizeProductionCycleUseCase,
     private val saveCicloUseCase: SaveCicloUseCase,
     private val deleteCicloUseCase: DeleteCicloUseCase,
     private val toggleCicloExpandUseCase: ToggleCicloExpandUseCase,
     private val getPondsUseCase: GetPondsUseCase,
     private val createPondUseCase: CreatePondUseCase,
+    private val updatePondUseCase: UpdatePondUseCase,
     private val getInventoryUseCase: GetInventoryUseCase,
     private val createFeedUseCase: CreateFeedUseCase,
     private val createSupplyUseCase: CreateSupplyUseCase,
     private val updateInventoryQtyUseCase: UpdateInventoryQtyUseCase,
+    private val updateFeedUseCase: UpdateFeedUseCase,
+    private val updateSupplyUseCase: UpdateSupplyUseCase,
     private val getSpeciesUseCase: GetSpeciesUseCase
 ) : ViewModel() {
 
@@ -57,6 +61,10 @@ class DatabaseViewModel(
             is DatabaseEvent.DeleteCiclo -> deleteCiclo(event.id)
             is DatabaseEvent.ToggleCicloExpand -> toggleExpand(event.id)
             is DatabaseEvent.UpdateInventoryQty -> updateInventoryQty(event.id, event.newQty)
+            is DatabaseEvent.UpdateProductionCycle -> updateProductionCycle(event)
+            is DatabaseEvent.UpdatePond -> updatePond(event)
+            is DatabaseEvent.UpdateFeed -> updateFeed(event)
+            is DatabaseEvent.UpdateSupply -> updateSupply(event)
         }
     }
 
@@ -229,6 +237,66 @@ class DatabaseViewModel(
                 getInventoryUseCase().onSuccess { inv ->
                     _state.update { it.copy(inventory = inv) }
                 }
+            }
+        }
+    }
+
+    private fun updateProductionCycle(event: DatabaseEvent.UpdateProductionCycle) {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
+            updateProductionCycleUseCase(
+                cycleId = event.cycleId, pondId = event.pondId, speciesId = event.speciesId,
+                startDate = event.startDate, endDate = event.endDate,
+                initialFishCount = event.initialFishCount,
+                initialAverageWeightGrams = event.initialAverageWeightGrams,
+                initialAgeDays = event.initialAgeDays, observations = event.observations
+            ).onSuccess {
+                loadCiclosForFarm(_state.value.selectedFarmId)
+                _state.update { it.copy(view = DbView.List, isLoading = false) }
+                _effect.emit(DatabaseEffect.ShowToast("Ciclo actualizado"))
+            }.onFailure { err ->
+                _state.update { it.copy(isLoading = false) }
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo actualizar el ciclo"))
+            }
+        }
+    }
+
+    private fun updatePond(event: DatabaseEvent.UpdatePond) {
+        viewModelScope.launch {
+            updatePondUseCase(event.id, event.code, event.name, event.shape, event.depth, event.area)
+                .onSuccess {
+                    getPondsUseCase().onSuccess { ponds -> _state.update { it.copy(ponds = ponds) } }
+                    _effect.emit(DatabaseEffect.ShowToast("Estanque actualizado"))
+                }.onFailure { err ->
+                    _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo actualizar el estanque"))
+                }
+        }
+    }
+
+    private fun updateFeed(event: DatabaseEvent.UpdateFeed) {
+        viewModelScope.launch {
+            updateFeedUseCase(
+                event.feedId, event.brand, event.proteinPercentage,
+                event.pelletSizeMm, event.stockKg, event.minimumStockKg
+            ).onSuccess {
+                getInventoryUseCase().onSuccess { inv -> _state.update { it.copy(inventory = inv) } }
+                _effect.emit(DatabaseEffect.ShowToast("Alimento actualizado"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo actualizar el alimento"))
+            }
+        }
+    }
+
+    private fun updateSupply(event: DatabaseEvent.UpdateSupply) {
+        viewModelScope.launch {
+            updateSupplyUseCase(
+                event.supplyBackendId, event.name, event.category,
+                event.quantity, event.unit, event.minimumStock
+            ).onSuccess {
+                getInventoryUseCase().onSuccess { inv -> _state.update { it.copy(inventory = inv) } }
+                _effect.emit(DatabaseEffect.ShowToast("Suministro actualizado"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo actualizar el suministro"))
             }
         }
     }

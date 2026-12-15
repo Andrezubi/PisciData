@@ -17,13 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.session.SessionManager
-import ucb.piscidata.tasks.data.service.TaskService
 import ucb.piscidata.tasks.domain.model.TaskModel
-import ucb.piscidata.tasks.domain.model.TaskPriority
 import ucb.piscidata.tasks.presentation.viewmodel.TaskEvent
 import ucb.piscidata.tasks.presentation.viewmodel.TaskFilter
 import ucb.piscidata.tasks.presentation.viewmodel.TaskViewModel
@@ -38,19 +35,13 @@ private const val PROGRESS_ANIM_MS = 420
 @Composable
 fun TasksScreen(
     viewModel: TaskViewModel = koinViewModel(),
-    sessionManager: SessionManager = koinInject(),
-    taskService: TaskService = koinInject()
+    sessionManager: SessionManager = koinInject()
 ) {
     val state by viewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
-    val scope = rememberCoroutineScope()
-
     var editingTask by remember { mutableStateOf<TaskModel?>(null) }
-    var editTitle by remember { mutableStateOf("") }
-    var editDetail by remember { mutableStateOf("") }
-    var editPriority by remember { mutableStateOf(TaskPriority.MEDIA) }
-    var isSavingEdit by remember { mutableStateOf(false) }
+    var editDraft by remember { mutableStateOf(TaskFormDraft()) }
 
     LaunchedEffect(Unit) { viewModel.emitEvent(TaskEvent.LoadTasks) }
 
@@ -63,8 +54,7 @@ fun TasksScreen(
     }
     val doneCount = state.tasks.count { it.done }
     val totalCount = state.tasks.size
-    val targetProgress = if (totalCount > 0) doneCount.toFloat() / totalCount else 0f
-    val animatedProgress by animateFloatAsState(targetProgress, tween(PROGRESS_ANIM_MS), label = "TaskProgress")
+    val progress by animateFloatAsState(if (totalCount > 0) doneCount.toFloat() / totalCount else 0f, tween(PROGRESS_ANIM_MS), label = "TaskProgress")
 
     Box(modifier = Modifier.fillMaxSize().background(PisciColors.CanvasBackground)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -81,65 +71,38 @@ fun TasksScreen(
                         border = BorderStroke(1.dp, PisciColors.BorderHairline),
                         modifier = Modifier.size(36.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            RefreshIcon(color = PisciColors.SlateSecondary, modifier = Modifier.size(17.dp))
-                        }
+                        Box(contentAlignment = Alignment.Center) { RefreshIcon(PisciColors.SlateSecondary, Modifier.size(17.dp)) }
                     }
                 }
             )
-
-            TaskProgressFilterBar(
-                animatedProgress = animatedProgress,
-                percentInt = (animatedProgress * 100).toInt(),
-                totalCount = totalCount,
-                doneCount = doneCount,
-                activeFilter = state.filter,
-                onSelectFilter = { viewModel.emitEvent(TaskEvent.ChangeFilter(it)) }
-            )
+            TaskProgressFilterBar(progress, (progress * 100).toInt(), totalCount, doneCount, state.filter) {
+                viewModel.emitEvent(TaskEvent.ChangeFilter(it))
+            }
             HorizontalDivider(thickness = 1.dp, color = PisciColors.BorderSubtle)
 
-            state.error?.let { errorText ->
-                Surface(
-                    color = PisciColors.DangerSoft,
-                    border = BorderStroke(1.dp, PisciColors.DangerBorder),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(errorText, modifier = Modifier.padding(12.dp), fontSize = 12.sp, color = PisciColors.DangerRed)
+            state.error?.let { msg ->
+                Surface(color = PisciColors.DangerSoft, border = BorderStroke(1.dp, PisciColors.DangerBorder), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(msg, modifier = Modifier.padding(12.dp), fontSize = 12.sp, color = PisciColors.DangerRed)
                 }
             }
 
-            PullToRefreshBox(
-                isRefreshing = state.isLoading,
-                onRefresh = { viewModel.emitEvent(TaskEvent.LoadTasks) },
-                modifier = Modifier.fillMaxSize().weight(1f)
-            ) {
+            PullToRefreshBox(isRefreshing = state.isLoading, onRefresh = { viewModel.emitEvent(TaskEvent.LoadTasks) }, modifier = Modifier.fillMaxSize().weight(1f)) {
                 when {
-                    state.isLoading && state.tasks.isEmpty() -> {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = PisciColors.BrandBlue)
+                    state.isLoading && state.tasks.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = PisciColors.BrandBlue) }
+                    filteredTasks.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Todo despejado por aquí", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
+                            Text("Toca «+ Nueva tarea» para programar una actividad.", fontSize = 12.sp, color = PisciColors.SlateMuted)
                         }
                     }
-                    filteredTasks.isEmpty() -> EmptyTasksPlaceholder()
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 88.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(filteredTasks, key = { it.id }) { task ->
-                                TaskCard(
-                                    task = task,
-                                    onToggle = { viewModel.emitEvent(TaskEvent.ToggleTask(task.id)) },
-                                    onEdit = {
-                                        editingTask = task
-                                        editTitle = task.title
-                                        editDetail = task.detail
-                                        editPriority = task.priority
-                                    },
-                                    onDelete = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) }
-                                )
-                            }
+                    else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(filteredTasks, key = { it.id }) { task ->
+                            TaskCard(
+                                task = task,
+                                onToggle = { viewModel.emitEvent(TaskEvent.ToggleTask(task.id)) },
+                                onEdit = { editingTask = task; editDraft = TaskFormDraft(task.title, task.detail, task.priority) },
+                                onDelete = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) }
+                            )
                         }
                     }
                 }
@@ -152,28 +115,19 @@ fun TasksScreen(
             containerColor = PisciColors.BrandBlue,
             contentColor = PisciColors.White,
             shape = RoundedCornerShape(20.dp),
-            icon = { PlusIcon(PisciColors.White, modifier = Modifier.size(16.dp)) },
+            icon = { PlusIcon(PisciColors.White, Modifier.size(16.dp)) },
             text = { Text("Nueva tarea", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         )
 
         editingTask?.let { target ->
             TaskFormDialog(
                 dialogTitle = "Editar tarea",
-                title = editTitle,
-                onTitleChange = { editTitle = it },
-                detail = editDetail,
-                onDetailChange = { editDetail = it },
-                priority = editPriority,
-                onPriorityChange = { editPriority = it },
-                isSaving = isSavingEdit,
+                draft = editDraft,
+                onDraftChange = { editDraft = it },
+                isSaving = state.isSaving,
                 onConfirm = {
-                    isSavingEdit = true
-                    scope.launch {
-                        taskService.updateTask(target.id, editTitle.trim(), editDetail.trim(), editPriority, target.done)
-                        isSavingEdit = false
-                        editingTask = null
-                        viewModel.emitEvent(TaskEvent.LoadTasks)
-                    }
+                    viewModel.emitEvent(TaskEvent.UpdateTask(target.id, editDraft.title.trim(), editDraft.detail.trim(), editDraft.priority, target.done))
+                    editingTask = null
                 },
                 onDismiss = { editingTask = null }
             )
@@ -182,26 +136,16 @@ fun TasksScreen(
         if (state.showAddDialog) {
             TaskFormDialog(
                 dialogTitle = "Nueva tarea",
-                title = state.newTitle,
-                onTitleChange = { viewModel.emitEvent(TaskEvent.UpdateNewTitle(it)) },
-                detail = state.newDetail,
-                onDetailChange = { viewModel.emitEvent(TaskEvent.UpdateNewDetail(it)) },
-                priority = state.newPriority,
-                onPriorityChange = { viewModel.emitEvent(TaskEvent.UpdateNewPriority(it)) },
+                draft = TaskFormDraft(state.newTitle, state.newDetail, state.newPriority),
+                onDraftChange = {
+                    viewModel.emitEvent(TaskEvent.UpdateNewTitle(it.title))
+                    viewModel.emitEvent(TaskEvent.UpdateNewDetail(it.detail))
+                    viewModel.emitEvent(TaskEvent.UpdateNewPriority(it.priority))
+                },
                 isSaving = state.isSaving,
                 onConfirm = { viewModel.emitEvent(TaskEvent.AddTask) },
                 onDismiss = { viewModel.emitEvent(TaskEvent.ShowAddDialog(false)) }
             )
-        }
-    }
-}
-
-@Composable
-private fun EmptyTasksPlaceholder() {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Todo despejado por aquí", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = PisciColors.InkPrimary)
-            Text("Toca «+ Nueva tarea» para programar una actividad.", fontSize = 12.sp, color = PisciColors.SlateMuted)
         }
     }
 }

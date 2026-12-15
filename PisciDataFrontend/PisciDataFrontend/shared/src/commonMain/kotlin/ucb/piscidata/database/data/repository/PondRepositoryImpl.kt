@@ -11,4 +11,8 @@ class PondRepositoryImpl(
     override suspend fun createPond(
         code: String, name: String?, shape: String?, width: Double?, length: Double?, diameter: Double?, depth: Double?, area: Double?, description: String?
     ): Result<Unit> = service.createPond(code, name, shape, width, length, diameter, depth, area, description)
+
+    override suspend fun updatePond(
+        id: Int, code: String, name: String?, shape: String?, depth: Double?, area: Double?
+    ): Result<Unit> = service.updatePond(id, code, name, shape, depth, area)
 }
