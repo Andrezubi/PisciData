@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.usecase.*
+import ucb.piscidata.session.SessionManager
 
 class DatabaseViewModel(
     private val getFarmsUseCase: GetFarmsUseCase,
@@ -21,7 +22,8 @@ class DatabaseViewModel(
     private val createFeedUseCase: CreateFeedUseCase,
     private val createSupplyUseCase: CreateSupplyUseCase,
     private val updateInventoryQtyUseCase: UpdateInventoryQtyUseCase,
-    private val getSpeciesUseCase: GetSpeciesUseCase
+    private val getSpeciesUseCase: GetSpeciesUseCase,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DatabaseState())
@@ -31,7 +33,15 @@ class DatabaseViewModel(
     val effect = _effect.asSharedFlow()
 
     init {
-        loadData()
+        viewModelScope.launch {
+            combine(
+                sessionManager.selectedFarmId,
+                sessionManager.aiMutationVersion
+            ) { farmId, _ -> farmId }.collectLatest { farmId ->
+                _state.update { it.copy(selectedFarmId = farmId) }
+                loadData()
+            }
+        }
     }
 
     fun emitEvent(event: DatabaseEvent) {
@@ -42,7 +52,15 @@ class DatabaseViewModel(
                 _state.update { it.copy(selectedFarmId = event.farmId) }
                 loadCiclosForFarm(event.farmId)
             }
-            is DatabaseEvent.ChangeTab -> _state.update { it.copy(tab = event.tab, searchQuery = "") }
+            is DatabaseEvent.ChangeTab -> {
+                _state.update { it.copy(tab = event.tab, searchQuery = "") }
+                when (event.tab) {
+                    DbTab.INVENTARIO -> refreshInventory()
+                    DbTab.ESTANQUES -> refreshPonds()
+                    DbTab.CICLOS -> loadCiclosForFarm(_state.value.selectedFarmId)
+                    else -> {}
+                }
+            }
             is DatabaseEvent.ChangeView -> _state.update { it.copy(view = event.view) }
             is DatabaseEvent.Search -> _state.update { it.copy(searchQuery = event.query) }
             is DatabaseEvent.FilterInventory -> _state.update { it.copy(inventoryFilter = event.category) }
@@ -104,6 +122,22 @@ class DatabaseViewModel(
         }
     }
 
+    private fun refreshInventory() {
+        viewModelScope.launch {
+            getInventoryUseCase().onSuccess { inv ->
+                _state.update { it.copy(inventory = inv) }
+            }
+        }
+    }
+
+    private fun refreshPonds() {
+        viewModelScope.launch {
+            getPondsUseCase().onSuccess { ponds ->
+                _state.update { it.copy(ponds = ponds) }
+            }
+        }
+    }
+
     private fun createProductionCycle(event: DatabaseEvent.CreateProductionCycle) {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
@@ -118,6 +152,7 @@ class DatabaseViewModel(
             ).onSuccess {
                 loadCiclosForFarm(_state.value.selectedFarmId)
                 _state.update { it.copy(view = DbView.List, isLoading = false) }
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Ciclo productivo creado exitosamente"))
             }
         }
@@ -134,6 +169,7 @@ class DatabaseViewModel(
             ).onSuccess {
                 loadCiclosForFarm(_state.value.selectedFarmId)
                 _state.update { it.copy(cycleToFinalize = null) }
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Ciclo finalizado exitosamente"))
             }
         }
@@ -155,6 +191,7 @@ class DatabaseViewModel(
                 getPondsUseCase().onSuccess { ponds ->
                     _state.update { it.copy(ponds = ponds, view = DbView.List) }
                 }
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Estanque creado exitosamente"))
             }
         }
@@ -174,6 +211,7 @@ class DatabaseViewModel(
                 getInventoryUseCase().onSuccess { inv ->
                     _state.update { it.copy(inventory = inv, view = DbView.List, showInventoryTypeDialog = false) }
                 }
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Alimento registrado exitosamente"))
             }
         }
@@ -191,6 +229,7 @@ class DatabaseViewModel(
                 getInventoryUseCase().onSuccess { inv ->
                     _state.update { it.copy(inventory = inv, view = DbView.List, showInventoryTypeDialog = false) }
                 }
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Suministro registrado exitosamente"))
             }
         }
@@ -210,6 +249,7 @@ class DatabaseViewModel(
         viewModelScope.launch {
             deleteCicloUseCase(id).onSuccess {
                 loadCiclosForFarm(_state.value.selectedFarmId)
+                sessionManager.notifyFarmDataChanged()
                 _effect.emit(DatabaseEffect.ShowToast("Ciclo eliminado"))
             }
         }
@@ -229,6 +269,7 @@ class DatabaseViewModel(
                 getInventoryUseCase().onSuccess { inv ->
                     _state.update { it.copy(inventory = inv) }
                 }
+                sessionManager.notifyFarmDataChanged()
             }
         }
     }

@@ -7,9 +7,11 @@ import kotlinx.coroutines.launch
 import ucb.piscidata.chat.domain.model.ChatMessageModel
 import ucb.piscidata.chat.domain.model.MessageSender
 import ucb.piscidata.chat.domain.repository.ChatRepository
+import ucb.piscidata.session.SessionManager
 
 class ChatViewModel(
-    private val chatRepository: ChatRepository
+    private val chatRepository: ChatRepository,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ChatState())
@@ -208,6 +210,7 @@ class ChatViewModel(
                         lastFailedPrompt = null
                     )
                 }
+                sessionManager.notifyAiDataChanged()
             }.onFailure { err ->
                 _state.update {
                     it.copy(
@@ -245,6 +248,7 @@ class ChatViewModel(
             _effect.emit(ChatEffect.ShowToast("Confirmando acción con el asistente..."))
             chatRepository.sendMessage(convId, "¡Confirmado! Procede con la acción.").onSuccess { aiMsg ->
                 _state.update { it.copy(messages = it.messages + aiMsg) }
+                sessionManager.notifyAiDataChanged()
             }
         }
     }

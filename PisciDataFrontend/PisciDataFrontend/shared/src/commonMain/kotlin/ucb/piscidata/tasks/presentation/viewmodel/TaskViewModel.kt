@@ -27,7 +27,10 @@ class TaskViewModel(
 
     init {
         viewModelScope.launch {
-            sessionManager.selectedFarmId.collectLatest {
+            combine(
+                sessionManager.selectedFarmId,
+                sessionManager.aiMutationVersion
+            ) { farmId, _ -> farmId }.collectLatest {
                 loadTasks()
             }
         }
@@ -77,6 +80,7 @@ class TaskViewModel(
             toggleTaskUseCase(id)
                 .onSuccess { tasks ->
                     _state.update { it.copy(tasks = tasks, error = null) }
+                    sessionManager.notifyFarmDataChanged()
                 }
                 .onFailure { err ->
                     _state.update {
@@ -94,6 +98,7 @@ class TaskViewModel(
             deleteTaskUseCase(id)
                 .onSuccess { tasks ->
                     _state.update { it.copy(tasks = tasks, error = null) }
+                    sessionManager.notifyFarmDataChanged()
                 }
                 .onFailure { err ->
                     _state.update { it.copy(error = err.message ?: "No se pudo eliminar la tarea") }
@@ -130,6 +135,7 @@ class TaskViewModel(
                             error = null
                         )
                     }
+                    sessionManager.notifyFarmDataChanged()
                 }
                 .onFailure { err ->
                     _state.update {

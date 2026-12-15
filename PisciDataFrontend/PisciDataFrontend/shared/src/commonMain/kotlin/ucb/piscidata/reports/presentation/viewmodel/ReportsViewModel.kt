@@ -24,7 +24,11 @@ class ReportsViewModel(
 
     init {
         viewModelScope.launch {
-            sessionManager.selectedFarmId.collectLatest { farmId ->
+            combine(
+                sessionManager.selectedFarmId,
+                sessionManager.farmDataVersion,
+                sessionManager.aiMutationVersion
+            ) { farmId, _, _ -> farmId }.collectLatest { farmId ->
                 if (farmId > 0) {
                     loadReport(farmId)
                 }
