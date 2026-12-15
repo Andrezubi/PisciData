@@ -1,13 +1,8 @@
 package ucb.piscidata.tasks.data.service
 
 import io.ktor.client.call.body
-import io.ktor.client.request.delete
-import io.ktor.client.request.get
-import io.ktor.client.request.header
-import io.ktor.client.request.patch
-import io.ktor.client.request.post
-import io.ktor.client.request.put
-import io.ktor.client.request.setBody
+import io.ktor.client.request.*
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.Serializable
@@ -19,6 +14,11 @@ import ucb.piscidata.tasks.domain.model.TaskCategory
 import ucb.piscidata.tasks.domain.model.TaskModel
 import ucb.piscidata.tasks.domain.model.TaskPriority
 
+private const val TASKS_BASE_PATH = "/api/tasks"
+private const val PRIORITY_HIGH = "Alta"
+private const val PRIORITY_NORMAL = "Normal"
+private const val PRIORITY_LOW = "Baja"
+
 @Serializable
 data class TaskResponseDto(
     val id: Int,
@@ -29,7 +29,7 @@ data class TaskResponseDto(
     val description: String? = null,
     val scheduledDate: String? = null,
     val completedDate: String? = null,
-    val priority: String = "Normal",
+    val priority: String = PRIORITY_NORMAL,
     val completed: Boolean = false
 )
 
@@ -39,7 +39,7 @@ data class CreateTaskRequestDto(
     val pondId: Int? = null,
     val title: String,
     val description: String? = null,
-    val priority: String = "Normal"
+    val priority: String = PRIORITY_NORMAL
 )
 
 @Serializable
@@ -47,7 +47,7 @@ data class UpdateTaskRequestDto(
     val pondId: Int? = null,
     val title: String,
     val description: String? = null,
-    val priority: String = "Normal",
+    val priority: String = PRIORITY_NORMAL,
     val completed: Boolean = false
 )
 
@@ -55,14 +55,11 @@ class TaskService {
     private val client = ApiClient.client
     private val sessionManager: SessionManager by lazy { KoinPlatform.getKoin().get() }
 
-    private fun farmId(): Int = sessionManager.selectedFarmId.value
-
     suspend fun getTasks(): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
-        val currentFarmId = farmId()
-        val path = if (currentFarmId > 0) "/api/tasks/farm/$currentFarmId" else "/api/tasks"
+        val currentFarmId = sessionManager.selectedFarmId.value
+        val path = if (currentFarmId > 0) "$TASKS_BASE_PATH/farm/$currentFarmId" else TASKS_BASE_PATH
         var lastError: Throwable? = null
-
+        val token = sessionManager.token.value
         for (url in RemoteBackendConfig.urlsFor(path)) {
             try {
                 val response = client.get(url) {
@@ -80,81 +77,27 @@ class TaskService {
         return Result.failure(lastError ?: Exception("No se pudo conectar al servidor de tareas"))
     }
 
-    suspend fun toggleTask(id: Long): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
-        var lastError: Throwable? = null
-
-        for (url in RemoteBackendConfig.urlsFor("/api/tasks/$id/toggle")) {
-            try {
-                val response = client.patch(url) {
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                }
-                if (response.status.value in 200..299) {
-                    return getTasks()
-                }
-                lastError = Exception("Error HTTP ${response.status.value} al actualizar tarea")
-            } catch (e: Exception) {
-                lastError = e
-            }
+    suspend fun toggleTask(id: Long): Result<List<TaskModel>> =
+        executeAndReload("$TASKS_BASE_PATH/$id/toggle", "actualizar tarea") { url, token ->
+            client.patch(url) { if (!token.isNullOrBlank()) header("Authorization", "Bearer $token") }
         }
-        return Result.failure(lastError ?: Exception("No se pudo actualizar la tarea"))
-    }
 
     suspend fun addTask(task: TaskModel): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
-        val currentFarmId = farmId()
-        if (currentFarmId <= 0) {
-            return Result.failure(Exception("Selecciona una granja primero para crear tareas."))
-        }
+        val currentFarmId = sessionManager.selectedFarmId.value
+        if (currentFarmId <= 0) return Result.failure(Exception("Selecciona una granja primero para crear tareas."))
         val body = CreateTaskRequestDto(
             farmId = currentFarmId,
-            pondId = null,
-            title = task.title.trim(),
-            description = task.detail.trim().ifBlank { null },
-            priority = when (task.priority) {
-                TaskPriority.ALTA -> "Alta"
-                TaskPriority.MEDIA -> "Normal"
-                TaskPriority.BAJA -> "Baja"
-            }
+            title = task.title,
+            description = task.detail.ifBlank { null },
+            priority = task.priority.toApiValue()
         )
-        var lastError: Throwable? = null
-
-        for (url in RemoteBackendConfig.urlsFor("/api/tasks")) {
-            try {
-                val response = client.post(url) {
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    contentType(ContentType.Application.Json)
-                    setBody(body)
-                }
-                if (response.status.value in 200..299) {
-                    return getTasks()
-                }
-                lastError = Exception("Error HTTP ${response.status.value} al crear tarea")
-            } catch (e: Exception) {
-                lastError = e
+        return executeAndReload(TASKS_BASE_PATH, "crear tarea") { url, token ->
+            client.post(url) {
+                contentType(ContentType.Application.Json)
+                if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                setBody(body)
             }
         }
-        return Result.failure(lastError ?: Exception("No se pudo crear la tarea"))
-    }
-
-    suspend fun deleteTask(id: Long): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
-        var lastError: Throwable? = null
-
-        for (url in RemoteBackendConfig.urlsFor("/api/tasks/$id")) {
-            try {
-                val response = client.delete(url) {
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                }
-                if (response.status.value in 200..299) {
-                    return getTasks()
-                }
-                lastError = Exception("Error HTTP ${response.status.value} al eliminar tarea")
-            } catch (e: Exception) {
-                lastError = e
-            }
-        }
-        return Result.failure(lastError ?: Exception("No se pudo eliminar la tarea"))
     }
 
     suspend fun updateTask(
@@ -164,43 +107,57 @@ class TaskService {
         priority: TaskPriority,
         completed: Boolean
     ): Result<List<TaskModel>> {
-        val token = sessionManager.token.value
         val body = UpdateTaskRequestDto(
-            pondId = null,
             title = title,
             description = detail.ifBlank { null },
-            priority = when (priority) {
-                TaskPriority.ALTA -> "Alta"
-                TaskPriority.MEDIA -> "Normal"
-                TaskPriority.BAJA -> "Baja"
-            },
+            priority = priority.toApiValue(),
             completed = completed
         )
+        return executeAndReload("$TASKS_BASE_PATH/$id", "editar tarea") { url, token ->
+            client.put(url) {
+                contentType(ContentType.Application.Json)
+                if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
+                setBody(body)
+            }
+        }
+    }
+
+    suspend fun deleteTask(id: Long): Result<List<TaskModel>> =
+        executeAndReload("$TASKS_BASE_PATH/$id", "eliminar tarea") { url, token ->
+            client.delete(url) { if (!token.isNullOrBlank()) header("Authorization", "Bearer $token") }
+        }
+
+    private suspend fun executeAndReload(
+        path: String,
+        actionLabel: String,
+        request: suspend (url: String, token: String?) -> HttpResponse
+    ): Result<List<TaskModel>> {
+        val token = sessionManager.token.value
         var lastError: Throwable? = null
-        for (url in RemoteBackendConfig.urlsFor("/api/tasks/$id")) {
+        for (url in RemoteBackendConfig.urlsFor(path)) {
             try {
-                val response = client.put(url) {
-                    contentType(ContentType.Application.Json)
-                    if (!token.isNullOrBlank()) header("Authorization", "Bearer $token")
-                    setBody(body)
-                }
-                if (response.status.value in 200..299) {
-                    return getTasks()
-                }
-                lastError = Exception("Error HTTP ${response.status.value} al editar tarea")
+                val response = request(url, token)
+                if (response.status.value in 200..299) return getTasks()
+                lastError = Exception("Error HTTP ${response.status.value} al $actionLabel")
             } catch (e: Exception) {
                 lastError = e
             }
         }
-        return Result.failure(lastError ?: Exception("No se pudo editar la tarea"))
+        return Result.failure(lastError ?: Exception("No se pudo $actionLabel"))
+    }
+
+    private fun TaskPriority.toApiValue(): String = when (this) {
+        TaskPriority.ALTA -> PRIORITY_HIGH
+        TaskPriority.MEDIA -> PRIORITY_NORMAL
+        TaskPriority.BAJA -> PRIORITY_LOW
     }
 
     private fun TaskResponseDto.toModel(): TaskModel {
-        val combined = "$title ${description.orEmpty()}".lowercase()
-        val inferredCategory = when {
-            combined.contains("aliment") || combined.contains("ración") || combined.contains("racion") || combined.contains("kg") -> TaskCategory.ALIMENTACION
-            combined.contains("biometr") || combined.contains("pesar") || combined.contains("muestra") -> TaskCategory.BIOMETRIA
-            combined.contains("ph") || combined.contains("oxígeno") || combined.contains("oxigeno") || combined.contains("agua") || combined.contains("parámetro") -> TaskCategory.PARAMETROS
+        val text = "$title ${description.orEmpty()}".lowercase()
+        val category = when {
+            listOf("aliment", "ración", "racion", "kg").any(text::contains) -> TaskCategory.ALIMENTACION
+            listOf("biometr", "pesar", "muestra").any(text::contains) -> TaskCategory.BIOMETRIA
+            listOf("ph", "oxígeno", "oxigeno", "agua", "parámetro").any(text::contains) -> TaskCategory.PARAMETROS
             else -> TaskCategory.OTRO
         }
         val mappedPriority = when (priority.trim().lowercase()) {
@@ -211,7 +168,7 @@ class TaskService {
         return TaskModel(
             id = id.toLong(),
             done = completed,
-            category = inferredCategory,
+            category = category,
             title = title,
             detail = description.orEmpty(),
             estanque = pondName?.ifBlank { "General" } ?: "General",
