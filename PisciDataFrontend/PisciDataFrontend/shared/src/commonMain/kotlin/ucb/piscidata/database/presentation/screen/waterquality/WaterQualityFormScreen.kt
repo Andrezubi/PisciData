@@ -38,8 +38,8 @@ fun WaterQualityFormScreen(
     var selectedCycle by remember { mutableStateOf<CicloRecord?>(null) }
     var expandedCycleDropdown by remember { mutableStateOf(false) }
 
-    var measurementDate by remember { mutableStateOf("2026-11-24") }
-    var measurementTime by remember { mutableStateOf("09:00") }
+    var measurementDate by remember { mutableStateOf(ucb.piscidata.util.DateTimeUtil.todayIsoDate()) }
+    var measurementTime by remember { mutableStateOf(ucb.piscidata.util.DateTimeUtil.currentTimeHm()) }
     var temperatureC by remember { mutableStateOf("") }
     var ph by remember { mutableStateOf("") }
     var dissolvedOxygen by remember { mutableStateOf("") }

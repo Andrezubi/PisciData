@@ -24,6 +24,7 @@ import ucb.piscidata.database.data.dto.FeedResponseDto
 import ucb.piscidata.database.data.service.FeedingService
 import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.model.FeedingRecommendation
+import ucb.piscidata.util.DateTimeUtil
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,8 +43,8 @@ fun AlimentacionFormScreen(
 
     var useWeightMethod by remember { mutableStateOf(true) }
 
-    var feedingDate by remember { mutableStateOf("2026-11-19") }
-    var feedingTime by remember { mutableStateOf("08:00") }
+    var feedingDate by remember { mutableStateOf(DateTimeUtil.todayIsoDate()) }
+    var feedingTime by remember { mutableStateOf(DateTimeUtil.currentTimeHm()) }
     var quantityKg by remember { mutableStateOf("") }
     var behavior by remember { mutableStateOf("") }
     var observations by remember { mutableStateOf("") }

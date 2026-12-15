@@ -41,7 +41,7 @@ fun MortalidadFormScreen(
     }
     var expandedCycleDropdown by remember { mutableStateOf(false) }
 
-    var mortalityDate by remember { mutableStateOf("2026-11-30") }
+    var mortalityDate by remember { mutableStateOf(ucb.piscidata.util.DateTimeUtil.todayIsoDate()) }
     var deadFishCountStr by remember { mutableStateOf("") }
     var cause by remember { mutableStateOf("") }
     var observedSigns by remember { mutableStateOf("") }

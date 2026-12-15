@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,11 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.util.DateTimeUtil
 
 @Composable
 fun CicloFormScreen(
@@ -32,8 +35,8 @@ fun CicloFormScreen(
 
     var selectedPondId by remember { mutableStateOf(availablePonds.firstOrNull()?.id ?: 1) }
     var selectedSpeciesId by remember { mutableStateOf(state.speciesList.firstOrNull()?.id ?: 1) }
-    var startDate by remember { mutableStateOf("2026-11-12") }
-    var initialFishCount by remember { mutableStateOf("10000") }
+    var startDate by remember { mutableStateOf(DateTimeUtil.todayIsoDate()) }
+    var initialFishCount by remember { mutableStateOf("1000") }
     var initialWeightGrams by remember { mutableStateOf("12.0") }
     var initialAgeDays by remember { mutableStateOf("15") }
     var observations by remember { mutableStateOf("") }
@@ -121,10 +124,13 @@ fun CicloFormScreen(
                         readOnly = true,
                         label = { Text("Estanque asignado *") },
                         trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { pondDropdownExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { pondDropdownExpanded = true }
                     )
                     DropdownMenu(
                         expanded = pondDropdownExpanded,
@@ -164,10 +170,13 @@ fun CicloFormScreen(
                         readOnly = true,
                         label = { Text("Especie cultivada *") },
                         trailingIcon = { Text("▼", color = Color(0xFF1577C8), fontSize = 12.sp) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { speciesDropdownExpanded = true },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { speciesDropdownExpanded = true }
                     )
                     DropdownMenu(
                         expanded = speciesDropdownExpanded,
@@ -190,7 +199,8 @@ fun CicloFormScreen(
                     value = startDate,
                     onValueChange = { startDate = it; errorMsg = null },
                     label = { Text("Fecha de inicio (YYYY-MM-DD) *") },
-                    placeholder = { Text("2026-11-12") },
+                    placeholder = { Text(DateTimeUtil.todayIsoDate()) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 )
@@ -201,15 +211,19 @@ fun CicloFormScreen(
                 ) {
                     OutlinedTextField(
                         value = initialFishCount,
-                        onValueChange = { initialFishCount = it },
-                        label = { Text("Cantidad peces") },
+                        onValueChange = { initialFishCount = it; errorMsg = null },
+                        label = { Text("Cantidad peces *") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     )
                     OutlinedTextField(
                         value = initialWeightGrams,
-                        onValueChange = { initialWeightGrams = it },
-                        label = { Text("Peso inic. (g)") },
+                        onValueChange = { initialWeightGrams = it; errorMsg = null },
+                        label = { Text("Peso inic. (g) *") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     )
@@ -217,8 +231,10 @@ fun CicloFormScreen(
 
                 OutlinedTextField(
                     value = initialAgeDays,
-                    onValueChange = { initialAgeDays = it },
+                    onValueChange = { initialAgeDays = it; errorMsg = null },
                     label = { Text("Edad inicial (días)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 )
@@ -242,8 +258,18 @@ fun CicloFormScreen(
                     errorMsg = "Debe crear primero un estanque en esta granja"
                     return@Button
                 }
-                if (startDate.isBlank() || !startDate.contains("-")) {
+                if (!DateTimeUtil.isValidIsoDate(startDate)) {
                     errorMsg = "Ingrese una fecha válida en formato YYYY-MM-DD"
+                    return@Button
+                }
+                val fishCount = initialFishCount.toIntOrNull()
+                if (fishCount == null || fishCount <= 0) {
+                    errorMsg = "La cantidad de peces debe ser mayor a 0"
+                    return@Button
+                }
+                val weightVal = initialWeightGrams.toDoubleOrNull()
+                if (weightVal == null || weightVal <= 0.0) {
+                    errorMsg = "El peso inicial en gramos debe ser mayor a 0"
                     return@Button
                 }
                 viewModel.emitEvent(

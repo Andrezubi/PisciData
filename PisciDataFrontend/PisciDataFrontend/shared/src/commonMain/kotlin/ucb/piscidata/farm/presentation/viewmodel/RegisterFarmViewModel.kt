@@ -59,6 +59,18 @@ class RegisterFarmViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
+            // Paso previo obligatorio: autenticar antes de POST /api/farms para obtener el JWT
+            if (sessionManager.token.value.isNullOrBlank() && s.phone.isNotBlank() && s.pass.isNotBlank()) {
+                val loginResult = loginUseCase(s.phone, s.pass)
+                if (loginResult.isFailure) {
+                    val msg = loginResult.exceptionOrNull()?.message
+                        ?: "No se pudo autenticar tu cuenta nueva. Intenta iniciar sesión."
+                    _state.update { it.copy(isLoading = false, error = msg) }
+                    return@launch
+                }
+                ApiClient.sessionManager = sessionManager
+            }
+
             val result = createFarmUseCase(
                 ownerUserId = s.userId,
                 name = s.name.trim(),
@@ -70,17 +82,11 @@ class RegisterFarmViewModel(
 
             result.fold(
                 onSuccess = { createdFarm ->
-                    // Auto-login to obtain JWT token and initialize session
-                    if (s.phone.isNotBlank() && s.pass.isNotBlank()) {
-                        val loginResult = loginUseCase(s.phone, s.pass)
-                        loginResult.onSuccess {
-                            ApiClient.sessionManager = sessionManager
-                            getMyFarmsUseCase().onSuccess { farms ->
-                                val farmModels = farms.map { FarmModel(it.id, it.name) }
-                                sessionManager.setFarms(farmModels)
-                                sessionManager.selectFarm(createdFarm.id)
-                            }
-                        }
+                    ApiClient.sessionManager = sessionManager
+                    getMyFarmsUseCase().onSuccess { farms ->
+                        val farmModels = farms.map { FarmModel(it.id, it.name) }
+                        sessionManager.setFarms(farmModels)
+                        sessionManager.selectFarm(createdFarm.id)
                     }
 
                     _state.update {
