@@ -23,51 +23,28 @@ class PondService(
     }
 
     suspend fun createPond(
-        code: String,
-        name: String?,
-        shape: String?,
-        width: Double?,
-        length: Double?,
-        diameter: Double?,
-        depth: Double?,
-        area: Double?,
-        description: String?
+        code: String, name: String?, shape: String?, width: Double?, length: Double?,
+        diameter: Double?, depth: Double?, area: Double?, description: String?
     ): Result<Unit> = http.postUnit(
         path = PONDS_ENDPOINT,
         body = CreatePondRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            code = code,
-            name = name,
-            shape = shape,
-            width = width,
-            length = length,
-            diameter = diameter,
-            depth = depth,
-            area = area,
-            description = description
+            farmId = sessionManager.selectedFarmId.value, code = code, name = name, shape = shape,
+            width = width, length = length, diameter = diameter, depth = depth, area = area, description = description
         ),
         errorLabel = "crear estanque"
     )
 
     suspend fun updatePond(
-        id: Int,
-        code: String,
-        name: String?,
-        shape: String?,
-        depth: Double?,
-        area: Double?,
-        description: String? = null
+        id: Int, code: String, name: String?, shape: String?, depth: Double?, area: Double?, description: String? = null
     ): Result<Unit> = http.putUnit(
         path = "$PONDS_ENDPOINT/$id",
         body = CreatePondRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            code = code,
-            name = name,
-            shape = shape,
-            depth = depth,
-            area = area,
-            description = description
+            farmId = sessionManager.selectedFarmId.value, code = code, name = name,
+            shape = shape, depth = depth, area = area, description = description
         ),
         errorLabel = "actualizar estanque"
     )
+
+    suspend fun deletePond(id: Int): Result<Unit> =
+        http.deleteUnit("$PONDS_ENDPOINT/$id", "eliminar estanque")
 }

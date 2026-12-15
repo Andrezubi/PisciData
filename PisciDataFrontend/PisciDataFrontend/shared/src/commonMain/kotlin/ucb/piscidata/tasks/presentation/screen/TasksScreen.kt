@@ -24,6 +24,7 @@ import ucb.piscidata.tasks.domain.model.TaskModel
 import ucb.piscidata.tasks.presentation.viewmodel.TaskEvent
 import ucb.piscidata.tasks.presentation.viewmodel.TaskFilter
 import ucb.piscidata.tasks.presentation.viewmodel.TaskViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
 import ucb.piscidata.ui.components.FarmSelectorHeader
 import ucb.piscidata.ui.components.PlusIcon
 import ucb.piscidata.ui.components.RefreshIcon
@@ -42,6 +43,7 @@ fun TasksScreen(
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
     var editingTask by remember { mutableStateOf<TaskModel?>(null) }
     var editDraft by remember { mutableStateOf(TaskFormDraft()) }
+    var taskToDelete by remember { mutableStateOf<TaskModel?>(null) }
 
     LaunchedEffect(Unit) { viewModel.emitEvent(TaskEvent.LoadTasks) }
 
@@ -101,7 +103,7 @@ fun TasksScreen(
                                 task = task,
                                 onToggle = { viewModel.emitEvent(TaskEvent.ToggleTask(task.id)) },
                                 onEdit = { editingTask = task; editDraft = TaskFormDraft(task.title, task.detail, task.priority) },
-                                onDelete = { viewModel.emitEvent(TaskEvent.DeleteTask(task.id)) }
+                                onDelete = { taskToDelete = task }
                             )
                         }
                     }
@@ -130,6 +132,18 @@ fun TasksScreen(
                     editingTask = null
                 },
                 onDismiss = { editingTask = null }
+            )
+        }
+
+        taskToDelete?.let { target ->
+            ConfirmDeleteDialog(
+                title = "Eliminar tarea",
+                message = "¿Deseas eliminar la tarea «${target.title}»?",
+                onConfirm = {
+                    viewModel.emitEvent(TaskEvent.DeleteTask(target.id))
+                    taskToDelete = null
+                },
+                onDismiss = { taskToDelete = null }
             )
         }
 

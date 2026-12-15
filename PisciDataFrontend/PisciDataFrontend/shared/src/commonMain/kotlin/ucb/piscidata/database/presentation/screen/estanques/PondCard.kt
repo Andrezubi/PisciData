@@ -14,13 +14,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ucb.piscidata.database.domain.model.Pond
+import ucb.piscidata.ui.components.DeleteIcon
 import ucb.piscidata.ui.components.EditIcon
 import ucb.piscidata.ui.theme.PisciColors
 
 @Composable
 fun PondCard(
     pond: Pond,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val hasActiveCycle = pond.cicloActivo != null
     val formattedShape = pond.forma.name.lowercase().replaceFirstChar { it.uppercase() }
@@ -94,6 +96,16 @@ fun PondCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             EditIcon(PisciColors.SlateSecondary, modifier = Modifier.size(14.dp))
+                        }
+                    }
+                    Surface(
+                        onClick = onDeleteClick,
+                        color = PisciColors.DangerSoft,
+                        shape = CircleShape,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            DeleteIcon(PisciColors.DangerRed, modifier = Modifier.size(14.dp))
                         }
                     }
                 }

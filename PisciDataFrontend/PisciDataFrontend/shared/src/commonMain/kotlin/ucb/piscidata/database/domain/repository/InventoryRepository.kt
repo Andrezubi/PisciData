@@ -9,4 +9,5 @@ interface InventoryRepository {
     suspend fun updateInventoryQty(id: Int, newQty: Int): Result<Unit>
     suspend fun updateFeed(feedId: Int, brand: String, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?): Result<Unit>
     suspend fun updateSupply(supplyBackendId: Int, name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?): Result<Unit>
+    suspend fun deleteInventoryItem(id: Int): Result<Unit>
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import ucb.piscidata.database.data.service.InventoryIdCodec
 import ucb.piscidata.database.domain.model.InvCategory
 import ucb.piscidata.database.domain.model.InvItem
+import ucb.piscidata.ui.components.DeleteIcon
 import ucb.piscidata.ui.components.EditIcon
 import ucb.piscidata.ui.theme.PisciColors
 
@@ -31,7 +32,8 @@ fun InventoryItemCard(
     item: InvItem,
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
     val isLowStock = item.minQty > 0 && item.qty <= item.minQty
     val stockAccent = if (isLowStock) PisciColors.DangerRed else PisciColors.SuccessGreen
@@ -99,7 +101,8 @@ fun InventoryItemCard(
                     InventoryActionControls(
                         onDecrement = onDecrement,
                         onIncrement = onIncrement,
-                        onEditClick = onEditClick
+                        onEditClick = onEditClick,
+                        onDeleteClick = onDeleteClick
                     )
                 }
             }
@@ -139,9 +142,10 @@ private fun InventoryBadgesRow(item: InvItem) {
 private fun InventoryActionControls(
     onDecrement: () -> Unit,
     onIncrement: () -> Unit,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
             color = PisciColors.CanvasBackground,
             shape = RoundedCornerShape(10.dp),
@@ -171,6 +175,16 @@ private fun InventoryActionControls(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 EditIcon(PisciColors.SlateSecondary, modifier = Modifier.size(15.dp))
+            }
+        }
+        Surface(
+            onClick = onDeleteClick,
+            color = PisciColors.DangerSoft,
+            shape = CircleShape,
+            modifier = Modifier.size(34.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                DeleteIcon(PisciColors.DangerRed, modifier = Modifier.size(15.dp))
             }
         }
     }

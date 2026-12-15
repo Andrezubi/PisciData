@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +26,8 @@ import ucb.piscidata.database.domain.model.CicloRecord
 import ucb.piscidata.database.domain.model.FeedingRecord
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
+import ucb.piscidata.ui.components.DeleteIcon
 import ucb.piscidata.ui.components.PlusIcon
 
 @Composable
@@ -40,6 +43,8 @@ fun AlimentacionTab(
 
     var feedings by remember { mutableStateOf<List<FeedingRecord>>(emptyList()) }
     var isLoadingFeedings by remember { mutableStateOf(false) }
+    var feedingToDelete by remember { mutableStateOf<FeedingRecord?>(null) }
+    var isDeletingFeeding by remember { mutableStateOf(false) }
 
     fun loadFeedings(ciclo: CicloRecord) {
         isLoadingFeedings = true
@@ -230,17 +235,32 @@ fun AlimentacionTab(
                                             )
                                         }
 
-                                        Surface(
-                                            color = Color(0xFFEFF6FF),
-                                            shape = RoundedCornerShape(20.dp)
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Text(
-                                                text = "Comida #${feeding.mealNumber ?: 1}",
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF1577C8)
-                                            )
+                                            Surface(
+                                                color = Color(0xFFEFF6FF),
+                                                shape = RoundedCornerShape(20.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Comida #${feeding.mealNumber ?: 1}",
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF1577C8)
+                                                )
+                                            }
+                                            Surface(
+                                                onClick = { feedingToDelete = feeding },
+                                                color = Color(0xFFFEF2F2),
+                                                shape = CircleShape,
+                                                modifier = Modifier.size(28.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    DeleteIcon(Color(0xFFEF4444), modifier = Modifier.size(13.dp))
+                                                }
+                                            }
                                         }
                                     }
 
@@ -322,6 +342,24 @@ fun AlimentacionTab(
                     Text("Registrar ración", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             )
+
+            feedingToDelete?.let { target ->
+                ConfirmDeleteDialog(
+                    title = "Eliminar alimentación",
+                    message = "¿Deseas eliminar el registro de ${target.quantityKg} kg (${target.feedingDate})?",
+                    isDeleting = isDeletingFeeding,
+                    onConfirm = {
+                        isDeletingFeeding = true
+                        coroutineScope.launch {
+                            feedingService.deleteFeeding(target.id)
+                            isDeletingFeeding = false
+                            feedingToDelete = null
+                            loadFeedings(ciclo)
+                        }
+                    },
+                    onDismiss = { feedingToDelete = null }
+                )
+            }
         }
         return
     }

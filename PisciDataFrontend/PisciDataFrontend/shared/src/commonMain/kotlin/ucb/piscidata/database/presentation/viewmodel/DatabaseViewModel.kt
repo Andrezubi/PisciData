@@ -20,12 +20,14 @@ class DatabaseViewModel(
     private val getPondsUseCase: GetPondsUseCase,
     private val createPondUseCase: CreatePondUseCase,
     private val updatePondUseCase: UpdatePondUseCase,
+    private val deletePondUseCase: DeletePondUseCase,
     private val getInventoryUseCase: GetInventoryUseCase,
     private val createFeedUseCase: CreateFeedUseCase,
     private val createSupplyUseCase: CreateSupplyUseCase,
     private val updateInventoryQtyUseCase: UpdateInventoryQtyUseCase,
     private val updateFeedUseCase: UpdateFeedUseCase,
     private val updateSupplyUseCase: UpdateSupplyUseCase,
+    private val deleteInventoryItemUseCase: DeleteInventoryItemUseCase,
     private val getSpeciesUseCase: GetSpeciesUseCase,
     private val sessionManager: SessionManager
 ) : ViewModel() {
@@ -81,8 +83,10 @@ class DatabaseViewModel(
             is DatabaseEvent.UpdateInventoryQty -> updateInventoryQty(event.id, event.newQty)
             is DatabaseEvent.UpdateProductionCycle -> updateProductionCycle(event)
             is DatabaseEvent.UpdatePond -> updatePond(event)
+            is DatabaseEvent.DeletePond -> deletePond(event.id)
             is DatabaseEvent.UpdateFeed -> updateFeed(event)
             is DatabaseEvent.UpdateSupply -> updateSupply(event)
+            is DatabaseEvent.DeleteInventoryItem -> deleteInventoryItem(event.id)
         }
     }
 
@@ -346,11 +350,35 @@ class DatabaseViewModel(
         }
     }
 
+    private fun deletePond(id: Int) {
+        viewModelScope.launch {
+            deletePondUseCase(id).onSuccess {
+                getPondsUseCase().onSuccess { ponds -> _state.update { it.copy(ponds = ponds) } }
+                sessionManager.notifyFarmDataChanged()
+                _effect.emit(DatabaseEffect.ShowToast("Estanque eliminado"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo eliminar el estanque"))
+            }
+        }
+    }
+
+    private fun deleteInventoryItem(id: Int) {
+        viewModelScope.launch {
+            deleteInventoryItemUseCase(id).onSuccess {
+                getInventoryUseCase().onSuccess { inv -> _state.update { it.copy(inventory = inv) } }
+                sessionManager.notifyFarmDataChanged()
+                _effect.emit(DatabaseEffect.ShowToast("Ítem eliminado del inventario"))
+            }.onFailure { err ->
+                _effect.emit(DatabaseEffect.ShowToast(err.message ?: "No se pudo eliminar el ítem"))
+            }
+        }
+    }
+
     fun generateNewCicloId(): String {
         val nums = _state.value.ciclos.mapNotNull { r ->
             r.id.replace("CP-2026-", "").toIntOrNull()
         }
-        val next = if (nums.isNotEmpty()) nums.maxOrNull()!! + 1 else 1
+        val next = (nums.maxOrNull() ?: 0) + 1
         return "CP-2026-${next.toString().padStart(3, '0')}"
     }
 }

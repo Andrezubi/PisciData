@@ -14,6 +14,7 @@ import ucb.piscidata.database.domain.model.InvItem
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
 import ucb.piscidata.ui.theme.PisciColors
 
 @Composable
@@ -22,6 +23,7 @@ fun InventarioTab(
     viewModel: DatabaseViewModel
 ) {
     var editingItem by remember { mutableStateOf<InvItem?>(null) }
+    var itemToDelete by remember { mutableStateOf<InvItem?>(null) }
 
     val filteredItems = state.inventory.filter {
         state.searchQuery.isBlank() ||
@@ -51,7 +53,8 @@ fun InventarioTab(
                     if (item.qty > 0) viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty - 1))
                 },
                 onIncrement = { viewModel.emitEvent(DatabaseEvent.UpdateInventoryQty(item.id, item.qty + 1)) },
-                onEditClick = { editingItem = item }
+                onEditClick = { editingItem = item },
+                onDeleteClick = { itemToDelete = item }
             )
         }
     }
@@ -61,6 +64,18 @@ fun InventarioTab(
             item = item,
             onSubmitEvent = { viewModel.emitEvent(it) },
             onDismiss = { editingItem = null }
+        )
+    }
+
+    itemToDelete?.let { target ->
+        ConfirmDeleteDialog(
+            title = "Eliminar del inventario",
+            message = "¿Seguro que deseas eliminar «${target.name}» del inventario?",
+            onConfirm = {
+                viewModel.emitEvent(DatabaseEvent.DeleteInventoryItem(target.id))
+                itemToDelete = null
+            },
+            onDismiss = { itemToDelete = null }
         )
     }
 }

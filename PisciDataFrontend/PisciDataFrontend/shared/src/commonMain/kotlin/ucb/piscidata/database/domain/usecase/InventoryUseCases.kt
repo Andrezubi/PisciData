@@ -8,15 +8,13 @@ class GetInventoryUseCase(private val repository: InventoryRepository) {
 }
 
 class CreateFeedUseCase(private val repository: InventoryRepository) {
-    suspend operator fun invoke(
-        brand: String, productName: String?, phase: String?, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?
-    ): Result<Unit> = repository.createFeed(brand, productName, phase, proteinPercentage, pelletSizeMm, stockKg, minimumStockKg)
+    suspend operator fun invoke(brand: String, productName: String?, phase: String?, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?): Result<Unit> =
+        repository.createFeed(brand, productName, phase, proteinPercentage, pelletSizeMm, stockKg, minimumStockKg)
 }
 
 class CreateSupplyUseCase(private val repository: InventoryRepository) {
-    suspend operator fun invoke(
-        name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?
-    ): Result<Unit> = repository.createSupply(name, category, quantity, unit, minimumStock)
+    suspend operator fun invoke(name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?): Result<Unit> =
+        repository.createSupply(name, category, quantity, unit, minimumStock)
 }
 
 class UpdateInventoryQtyUseCase(private val repository: InventoryRepository) {
@@ -24,13 +22,15 @@ class UpdateInventoryQtyUseCase(private val repository: InventoryRepository) {
 }
 
 class UpdateFeedUseCase(private val repository: InventoryRepository) {
-    suspend operator fun invoke(
-        feedId: Int, brand: String, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?
-    ): Result<Unit> = repository.updateFeed(feedId, brand, proteinPercentage, pelletSizeMm, stockKg, minimumStockKg)
+    suspend operator fun invoke(feedId: Int, brand: String, proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?): Result<Unit> =
+        repository.updateFeed(feedId, brand, proteinPercentage, pelletSizeMm, stockKg, minimumStockKg)
 }
 
 class UpdateSupplyUseCase(private val repository: InventoryRepository) {
-    suspend operator fun invoke(
-        supplyBackendId: Int, name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?
-    ): Result<Unit> = repository.updateSupply(supplyBackendId, name, category, quantity, unit, minimumStock)
+    suspend operator fun invoke(supplyBackendId: Int, name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?): Result<Unit> =
+        repository.updateSupply(supplyBackendId, name, category, quantity, unit, minimumStock)
+}
+
+class DeleteInventoryItemUseCase(private val repository: InventoryRepository) {
+    suspend operator fun invoke(id: Int): Result<Unit> = repository.deleteInventoryItem(id)
 }

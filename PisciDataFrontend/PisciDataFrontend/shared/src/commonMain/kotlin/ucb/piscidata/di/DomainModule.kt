@@ -5,11 +5,11 @@ import ucb.piscidata.auth.domain.usecase.LoginUseCase
 import ucb.piscidata.auth.domain.usecase.RegisterUseCase
 import ucb.piscidata.chat.domain.usecase.SendMessageUseCase
 import ucb.piscidata.database.domain.usecase.*
-import ucb.piscidata.tasks.domain.usecase.*
 import ucb.piscidata.farm.domain.usecase.CreateFarmUseCase
 import ucb.piscidata.farm.domain.usecase.GetMyFarmsUseCase
 import ucb.piscidata.profile.domain.usecase.GetUserProfileUseCase
 import ucb.piscidata.profile.domain.usecase.UpdateUserProfileUseCase
+import ucb.piscidata.tasks.domain.usecase.*
 
 val domainModule = module {
     factory { LoginUseCase(get()) }
@@ -28,12 +28,14 @@ val domainModule = module {
     factory { GetPondsUseCase(get()) }
     factory { CreatePondUseCase(get()) }
     factory { UpdatePondUseCase(get()) }
+    factory { DeletePondUseCase(get()) }
     factory { GetInventoryUseCase(get()) }
     factory { CreateFeedUseCase(get()) }
     factory { CreateSupplyUseCase(get()) }
     factory { UpdateInventoryQtyUseCase(get()) }
     factory { UpdateFeedUseCase(get()) }
     factory { UpdateSupplyUseCase(get()) }
+    factory { DeleteInventoryItemUseCase(get()) }
     factory { GetSpeciesUseCase(get()) }
 
     factory { GetTasksUseCase(get()) }

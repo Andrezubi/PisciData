@@ -14,6 +14,7 @@ import ucb.piscidata.database.domain.model.Pond
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseState
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
+import ucb.piscidata.ui.components.ConfirmDeleteDialog
 import ucb.piscidata.ui.theme.PisciColors
 
 @Composable
@@ -22,6 +23,7 @@ fun EstanquesTab(
     viewModel: DatabaseViewModel? = null
 ) {
     var editingPond by remember { mutableStateOf<Pond?>(null) }
+    var pondToDelete by remember { mutableStateOf<Pond?>(null) }
 
     val filteredPonds = state.ponds.filter {
         state.searchQuery.isBlank() ||
@@ -45,7 +47,11 @@ fun EstanquesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(filteredPonds, key = { it.id }) { pond ->
-            PondCard(pond = pond, onEditClick = { editingPond = pond })
+            PondCard(
+                pond = pond,
+                onEditClick = { editingPond = pond },
+                onDeleteClick = { pondToDelete = pond }
+            )
         }
     }
 
@@ -54,6 +60,18 @@ fun EstanquesTab(
             pond = pond,
             onSubmitEvent = { viewModel?.emitEvent(it) },
             onDismiss = { editingPond = null }
+        )
+    }
+
+    pondToDelete?.let { target ->
+        ConfirmDeleteDialog(
+            title = "Eliminar estanque",
+            message = "¿Seguro que deseas eliminar el estanque ${target.code} (${target.nombre})? Esta acción es irreversible.",
+            onConfirm = {
+                viewModel?.emitEvent(DatabaseEvent.DeletePond(target.id))
+                pondToDelete = null
+            },
+            onDismiss = { pondToDelete = null }
         )
     }
 }

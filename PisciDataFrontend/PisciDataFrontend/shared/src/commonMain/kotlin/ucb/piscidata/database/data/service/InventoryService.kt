@@ -20,43 +20,25 @@ class InventoryService(
     }
 
     suspend fun createFeed(
-        brand: String,
-        productName: String?,
-        phase: String?,
-        proteinPercentage: Double?,
-        pelletSizeMm: Double?,
-        stockKg: Double?,
-        minimumStockKg: Double?
+        brand: String, productName: String?, phase: String?,
+        proteinPercentage: Double?, pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?
     ): Result<Unit> = http.postUnit(
         path = InventoryIdCodec.FEEDS_ENDPOINT,
         body = CreateFeedRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            brand = brand,
-            productName = productName,
-            phase = phase,
-            proteinPercentage = proteinPercentage,
-            pelletSizeMm = pelletSizeMm,
-            stockKg = stockKg,
-            minimumStockKg = minimumStockKg
+            farmId = sessionManager.selectedFarmId.value, brand = brand, productName = productName,
+            phase = phase, proteinPercentage = proteinPercentage, pelletSizeMm = pelletSizeMm,
+            stockKg = stockKg, minimumStockKg = minimumStockKg
         ),
         errorLabel = "registrar alimento"
     )
 
     suspend fun createSupply(
-        name: String,
-        category: String?,
-        quantity: Double,
-        unit: String,
-        minimumStock: Double?
+        name: String, category: String?, quantity: Double, unit: String, minimumStock: Double?
     ): Result<Unit> = http.postUnit(
         path = InventoryIdCodec.SUPPLIES_ENDPOINT,
         body = CreateSupplyRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            name = name,
-            category = category,
-            quantity = quantity,
-            unit = unit,
-            minimumStock = minimumStock
+            farmId = sessionManager.selectedFarmId.value, name = name, category = category,
+            quantity = quantity, unit = unit, minimumStock = minimumStock
         ),
         errorLabel = "registrar suministro"
     )
@@ -69,42 +51,30 @@ class InventoryService(
         )
 
     suspend fun updateFeed(
-        feedId: Int,
-        brand: String,
-        proteinPercentage: Double?,
-        pelletSizeMm: Double?,
-        stockKg: Double?,
-        minimumStockKg: Double?
+        feedId: Int, brand: String, proteinPercentage: Double?,
+        pelletSizeMm: Double?, stockKg: Double?, minimumStockKg: Double?
     ): Result<Unit> = http.putUnit(
         path = InventoryIdCodec.feedEndpoint(feedId),
         body = CreateFeedRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            brand = brand,
-            proteinPercentage = proteinPercentage,
-            pelletSizeMm = pelletSizeMm,
-            stockKg = stockKg,
-            minimumStockKg = minimumStockKg
+            farmId = sessionManager.selectedFarmId.value, brand = brand,
+            proteinPercentage = proteinPercentage, pelletSizeMm = pelletSizeMm,
+            stockKg = stockKg, minimumStockKg = minimumStockKg
         ),
         errorLabel = "actualizar alimento"
     )
 
     suspend fun updateSupply(
-        supplyBackendId: Int,
-        name: String,
-        category: String?,
-        quantity: Double,
-        unit: String,
-        minimumStock: Double?
+        supplyBackendId: Int, name: String, category: String?,
+        quantity: Double, unit: String, minimumStock: Double?
     ): Result<Unit> = http.putUnit(
         path = InventoryIdCodec.supplyEndpoint(supplyBackendId),
         body = CreateSupplyRequestDto(
-            farmId = sessionManager.selectedFarmId.value,
-            name = name,
-            category = category,
-            quantity = quantity,
-            unit = unit,
-            minimumStock = minimumStock
+            farmId = sessionManager.selectedFarmId.value, name = name, category = category,
+            quantity = quantity, unit = unit, minimumStock = minimumStock
         ),
         errorLabel = "actualizar suministro"
     )
+
+    suspend fun deleteInventoryItem(compositeId: Int): Result<Unit> =
+        http.deleteUnit(InventoryIdCodec.itemEndpoint(compositeId), "eliminar ítem de inventario")
 }
