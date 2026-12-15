@@ -11,7 +11,7 @@ namespace PisciDataBackend.Infraestructure.Clients
     internal sealed class OpenAiCloudChatClient
     {
         private const int MaxCloudHistoryMessages = 8;
-        private const int RecentUserContextCount = 2;
+        private const int RecentRoutingMessagesCount = 4;
 
         private readonly OpenAiCloudTransport _transport;
         private readonly McpToolService _mcpToolService;
@@ -147,13 +147,12 @@ namespace PisciDataBackend.Infraestructure.Clients
             foreach (var item in recent)
                 messages.Add(new JsonObject { ["role"] = item.Role.ToLowerInvariant(), ["content"] = item.Content ?? string.Empty });
 
-            var recentUsers = recent
-                .Where(m => m.Role.Equals("user", StringComparison.OrdinalIgnoreCase))
-                .TakeLast(RecentUserContextCount)
+            var recentContextTexts = recent
+                .TakeLast(RecentRoutingMessagesCount)
                 .Select(m => m.Content ?? string.Empty)
                 .ToList();
 
-            return (messages, recentUsers);
+            return (messages, recentContextTexts);
         }
     }
 }
