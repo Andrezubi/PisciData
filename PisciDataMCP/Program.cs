@@ -32,6 +32,7 @@ builder.Services
     .WithTools<WaterQualityTools>()
     .WithTools<TaskTools>()
     .WithTools<HarvestTools>()
-    .WithTools<MortalityTools>();
+    .WithTools<MortalityTools>()
+    .WithTools<ReportTools>();
 
 await builder.Build().RunAsync();

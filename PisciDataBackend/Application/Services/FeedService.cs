@@ -90,7 +90,9 @@ namespace PisciDataBackend.Application.Services
             int id, AdjustStockDto dto, int userId)
         {
             var errors = new List<string>();
-            if (!dto.NewQuantity.HasValue && !dto.Delta.HasValue)
+            var hasNewQuantity = dto.NewQuantity.HasValue;
+            var hasDelta = dto.Delta.HasValue;
+            if (!hasNewQuantity && !hasDelta)
             {
                 errors.Add("Debe especificar NewQuantity o Delta.");
                 return (null, errors);
@@ -101,7 +103,10 @@ namespace PisciDataBackend.Application.Services
                 return (null, errors);
 
             var currentStock = feed.StockKg ?? 0m;
-            var targetStock = dto.NewQuantity ?? (currentStock + dto.Delta!.Value);
+            var delta = dto.Delta ?? 0m;
+            var targetStock = hasDelta && delta != 0m
+                ? currentStock + delta
+                : dto.NewQuantity ?? currentStock + delta;
             if (targetStock < 0)
             {
                 errors.Add("El stock no puede ser negativo.");
