@@ -21,6 +21,21 @@ class SessionManager {
     private val _waterMeasurementIntervalHours = MutableStateFlow<Int>(24)
     val waterMeasurementIntervalHours: StateFlow<Int> = _waterMeasurementIntervalHours.asStateFlow()
 
+    // Señales reactivas para sincronización automática entre Chat IA, Granja, Tareas y Reportes
+    private val _aiMutationVersion = MutableStateFlow(0L)
+    val aiMutationVersion: StateFlow<Long> = _aiMutationVersion.asStateFlow()
+
+    private val _farmDataVersion = MutableStateFlow(0L)
+    val farmDataVersion: StateFlow<Long> = _farmDataVersion.asStateFlow()
+
+    fun notifyAiDataChanged() {
+        _aiMutationVersion.value = _aiMutationVersion.value + 1L
+    }
+
+    fun notifyFarmDataChanged() {
+        _farmDataVersion.value = _farmDataVersion.value + 1L
+    }
+
     fun setBiometricsIntervalDays(days: Int) {
         if (days > 0) _biometricsIntervalDays.value = days
     }
