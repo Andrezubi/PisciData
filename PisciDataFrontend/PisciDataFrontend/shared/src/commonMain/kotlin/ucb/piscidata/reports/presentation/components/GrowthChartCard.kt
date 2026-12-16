@@ -29,9 +29,15 @@ fun GrowthChartCard(
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(GrowthMetricTab.WEIGHT) }
+    var selectedPond by remember(history) { mutableStateOf<String?>(null) }
+    val pondCodes = remember(history) { history.map { it.pondCode }.filter { it.isNotBlank() }.distinct() }
 
-    val points = remember(history, selectedTab) {
-        history.map { item ->
+    val filteredHistory = remember(history, selectedPond) {
+        if (selectedPond == null) history else history.filter { it.pondCode == selectedPond }
+    }
+
+    val points = remember(filteredHistory, selectedTab) {
+        filteredHistory.map { item ->
             ChartPoint(
                 label = item.dateLabel,
                 value = if (selectedTab == GrowthMetricTab.WEIGHT) item.averageWeightGrams else item.biomassKg
@@ -118,6 +124,12 @@ fun GrowthChartCard(
                     }
                 }
             }
+
+            PondFilterRow(
+                pondCodes = pondCodes,
+                selectedPond = selectedPond,
+                onSelectPond = { selectedPond = it }
+            )
 
             MobileLineChart(
                 points = points,

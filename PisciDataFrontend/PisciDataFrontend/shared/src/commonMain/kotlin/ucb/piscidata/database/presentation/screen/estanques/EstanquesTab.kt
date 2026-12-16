@@ -24,6 +24,7 @@ fun EstanquesTab(
 ) {
     var editingPond by remember { mutableStateOf<Pond?>(null) }
     var pondToDelete by remember { mutableStateOf<Pond?>(null) }
+    var historyPond by remember { mutableStateOf<Pond?>(null) }
 
     val filteredPonds = state.ponds.filter {
         state.searchQuery.isBlank() ||
@@ -47,12 +48,28 @@ fun EstanquesTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(filteredPonds, key = { it.id }) { pond ->
+            val pondCycles = state.ciclos.filter {
+                it.pondId == pond.id || it.estanque.contains(pond.code, ignoreCase = true)
+            }
             PondCard(
                 pond = pond,
+                cycleCount = pondCycles.size,
+                onHistoryClick = { historyPond = pond },
                 onEditClick = { editingPond = pond },
                 onDeleteClick = { pondToDelete = pond }
             )
         }
+    }
+
+    historyPond?.let { pond ->
+        val pondCycles = state.ciclos.filter {
+            it.pondId == pond.id || it.estanque.contains(pond.code, ignoreCase = true)
+        }
+        PondHistoryDialog(
+            pond = pond,
+            cycles = pondCycles,
+            onDismiss = { historyPond = null }
+        )
     }
 
     editingPond?.let { pond ->

@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.sp
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ucb.piscidata.data.remote.RemoteBackendConfig
+import ucb.piscidata.farm.domain.model.Farm
+import ucb.piscidata.profile.presentation.components.EditFarmDialog
+import ucb.piscidata.profile.presentation.components.FarmManagementCard
 import ucb.piscidata.profile.presentation.viewmodel.ProfileEvent
 import ucb.piscidata.profile.presentation.viewmodel.ProfileViewModel
 import ucb.piscidata.session.SessionManager
@@ -37,6 +40,8 @@ fun ProfileScreen(
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
     val useLocalOnly by RemoteBackendConfig.useLocalOnly.collectAsState()
+    var editingFarm by remember { mutableStateOf<Farm?>(null) }
+    val activeFarm = state.farmsDetails.find { it.id == selectedFarmId } ?: state.farmsDetails.firstOrNull()
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(ProfileEvent.LoadProfile(1))
@@ -238,6 +243,14 @@ fun ProfileScreen(
                 }
             }
 
+            // Gestión y edición de la piscigranja activa (HU-07)
+            activeFarm?.let { farm ->
+                FarmManagementCard(
+                    farm = farm,
+                    onEditClick = { editingFarm = farm }
+                )
+            }
+
             // Modo de conexión híbrida Nube (Railway) vs Local (USB)
             Surface(
                 color = Color.White,
@@ -347,5 +360,13 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    editingFarm?.let { farm ->
+        EditFarmDialog(
+            farm = farm,
+            onSubmit = { viewModel.emitEvent(it) },
+            onDismiss = { editingFarm = null }
+        )
     }
 }

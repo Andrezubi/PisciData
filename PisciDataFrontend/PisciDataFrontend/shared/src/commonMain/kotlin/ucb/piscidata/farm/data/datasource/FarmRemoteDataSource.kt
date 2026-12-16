@@ -12,4 +12,13 @@ interface FarmRemoteDataSource {
         latitude: Double?,
         longitude: Double?
     ): Result<Farm>
+    suspend fun updateFarm(
+        farmId: Int,
+        ownerUserId: Int,
+        name: String,
+        description: String?,
+        address: String?,
+        latitude: Double?,
+        longitude: Double?
+    ): Result<Farm>
 }

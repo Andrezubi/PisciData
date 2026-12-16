@@ -7,6 +7,7 @@ import ucb.piscidata.chat.domain.usecase.SendMessageUseCase
 import ucb.piscidata.database.domain.usecase.*
 import ucb.piscidata.farm.domain.usecase.CreateFarmUseCase
 import ucb.piscidata.farm.domain.usecase.GetMyFarmsUseCase
+import ucb.piscidata.farm.domain.usecase.UpdateFarmUseCase
 import ucb.piscidata.profile.domain.usecase.GetUserProfileUseCase
 import ucb.piscidata.profile.domain.usecase.UpdateUserProfileUseCase
 import ucb.piscidata.reports.domain.usecase.GetFarmReportUseCase
@@ -47,6 +48,7 @@ val domainModule = module {
 
     factory { GetMyFarmsUseCase(get()) }
     factory { CreateFarmUseCase(get()) }
+    factory { UpdateFarmUseCase(get()) }
     factory { GetUserProfileUseCase(get()) }
     factory { UpdateUserProfileUseCase(get()) }
     factory { GetFarmReportUseCase(get()) }

@@ -74,3 +74,4 @@ private fun KpiTile(modifier: Modifier, label: String, value: String, subtitle: 
         }
     }
 }
+

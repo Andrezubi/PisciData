@@ -74,7 +74,7 @@ val dataModule = module {
     single { TaskService(get(), get()) }
     single<TaskRepository> { TaskRepositoryImpl(get()) }
 
-    single<FarmRemoteDataSource> { FarmService() }
+    single<FarmRemoteDataSource> { FarmService(get()) }
     single<FarmRepository> { FarmRepositoryImpl(get()) }
 
     single<ProfileRemoteDataSource> { ProfileService() }

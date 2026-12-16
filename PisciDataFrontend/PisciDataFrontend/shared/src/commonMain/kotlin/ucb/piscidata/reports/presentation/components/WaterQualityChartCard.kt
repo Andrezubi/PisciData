@@ -56,9 +56,15 @@ fun WaterQualityChartCard(
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableStateOf(WaterMetricTab.OXYGEN) }
+    var selectedPond by remember(history) { mutableStateOf<String?>(null) }
+    val pondCodes = remember(history) { history.map { it.pondCode }.filter { it.isNotBlank() }.distinct() }
 
-    val points = remember(history, selectedTab) {
-        history.mapNotNull { item ->
+    val filteredHistory = remember(history, selectedPond) {
+        if (selectedPond == null) history else history.filter { it.pondCode == selectedPond }
+    }
+
+    val points = remember(filteredHistory, selectedTab) {
+        filteredHistory.mapNotNull { item ->
             val value = when (selectedTab) {
                 WaterMetricTab.OXYGEN -> item.oxygenMgL
                 WaterMetricTab.PH -> item.ph
@@ -68,7 +74,7 @@ fun WaterQualityChartCard(
         }
     }
 
-    val currentValue = when (selectedTab) {
+    val currentValue = points.lastOrNull()?.value ?: when (selectedTab) {
         WaterMetricTab.OXYGEN -> latestOxygen
         WaterMetricTab.PH -> latestPh
         WaterMetricTab.TEMPERATURE -> latestTemp
@@ -136,6 +142,12 @@ fun WaterQualityChartCard(
                     }
                 }
             }
+
+            PondFilterRow(
+                pondCodes = pondCodes,
+                selectedPond = selectedPond,
+                onSelectPond = { selectedPond = it }
+            )
 
             MobileLineChart(
                 points = points,

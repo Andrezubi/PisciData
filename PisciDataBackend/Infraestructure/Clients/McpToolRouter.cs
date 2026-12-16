@@ -12,7 +12,8 @@ namespace PisciDataBackend.Infraestructure.Clients
         [
             "GetFarms",
             "GetPonds",
-            "GetActiveProductionCycles",
+            "GetProductionCycles",
+            "GetProductionCyclesByFarm",
             "GetFarmReport"
         ];
 

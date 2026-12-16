@@ -65,3 +65,4 @@ fun BiomassHeroCard(report: FarmReportDto) {
         }
     }
 }
+

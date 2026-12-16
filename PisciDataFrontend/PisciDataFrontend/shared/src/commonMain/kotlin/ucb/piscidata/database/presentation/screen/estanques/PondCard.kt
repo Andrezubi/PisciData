@@ -21,6 +21,8 @@ import ucb.piscidata.ui.theme.PisciColors
 @Composable
 fun PondCard(
     pond: Pond,
+    cycleCount: Int = 0,
+    onHistoryClick: () -> Unit = {},
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -112,6 +114,26 @@ fun PondCard(
             }
 
             PondWaterStrip(pond)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Surface(
+                    onClick = onHistoryClick,
+                    color = PisciColors.InfoSoft,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, PisciColors.InfoBorder)
+                ) {
+                    Text(
+                        text = "Ver historial ($cycleCount)",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PisciColors.BrandBlue
+                    )
+                }
+            }
         }
     }
 }

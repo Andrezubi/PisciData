@@ -74,3 +74,4 @@ fun ActiveCyclesSection(activeCycles: List<CyclePerformanceDto>) {
         }
     }
 }
+

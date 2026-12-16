@@ -7,9 +7,7 @@ import ucb.piscidata.farm.domain.repository.FarmRepository
 class FarmRepositoryImpl(
     private val dataSource: FarmRemoteDataSource
 ) : FarmRepository {
-    override suspend fun getMyFarms(): Result<List<Farm>> {
-        return dataSource.getMyFarms()
-    }
+    override suspend fun getMyFarms(): Result<List<Farm>> = dataSource.getMyFarms()
 
     override suspend fun createFarm(
         ownerUserId: Int,
@@ -18,14 +16,15 @@ class FarmRepositoryImpl(
         address: String?,
         latitude: Double?,
         longitude: Double?
-    ): Result<Farm> {
-        return dataSource.createFarm(
-            ownerUserId = ownerUserId,
-            name = name,
-            description = description,
-            address = address,
-            latitude = latitude,
-            longitude = longitude
-        )
-    }
+    ): Result<Farm> = dataSource.createFarm(ownerUserId, name, description, address, latitude, longitude)
+
+    override suspend fun updateFarm(
+        farmId: Int,
+        ownerUserId: Int,
+        name: String,
+        description: String?,
+        address: String?,
+        latitude: Double?,
+        longitude: Double?
+    ): Result<Farm> = dataSource.updateFarm(farmId, ownerUserId, name, description, address, latitude, longitude)
 }

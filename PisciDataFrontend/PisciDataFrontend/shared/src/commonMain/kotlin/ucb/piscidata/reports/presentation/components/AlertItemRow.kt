@@ -71,3 +71,4 @@ internal fun AlertItemRow(alert: FarmAlertDto) {
         }
     }
 }
+
