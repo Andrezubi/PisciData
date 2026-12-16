@@ -25,6 +25,9 @@ import ucb.piscidata.data.remote.RemoteBackendConfig
 import ucb.piscidata.farm.domain.model.Farm
 import ucb.piscidata.profile.presentation.components.EditFarmDialog
 import ucb.piscidata.profile.presentation.components.FarmManagementCard
+import ucb.piscidata.profile.presentation.components.SpeciesCatalogCard
+import ucb.piscidata.profile.presentation.components.TeamManagementCard
+import ucb.piscidata.profile.presentation.viewmodel.AdminCatalogViewModel
 import ucb.piscidata.profile.presentation.viewmodel.ProfileEvent
 import ucb.piscidata.profile.presentation.viewmodel.ProfileViewModel
 import ucb.piscidata.session.SessionManager
@@ -33,10 +36,12 @@ import ucb.piscidata.ui.components.FarmSelectorHeader
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel = koinViewModel(),
+    adminViewModel: AdminCatalogViewModel = koinViewModel(),
     sessionManager: SessionManager = koinInject(),
     onLogout: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
+    val adminState by adminViewModel.state.collectAsState()
     val farms by sessionManager.farms.collectAsState()
     val selectedFarmId by sessionManager.selectedFarmId.collectAsState()
     val useLocalOnly by RemoteBackendConfig.useLocalOnly.collectAsState()
@@ -45,6 +50,7 @@ fun ProfileScreen(
 
     LaunchedEffect(Unit) {
         viewModel.emitEvent(ProfileEvent.LoadProfile(1))
+        adminViewModel.loadAll()
     }
 
     Column(
@@ -250,6 +256,20 @@ fun ProfileScreen(
                     onEditClick = { editingFarm = farm }
                 )
             }
+
+            // Catálogo de especies (HU-16, HU-17, HU-18)
+            SpeciesCatalogCard(
+                species = adminState.species,
+                onCreateSpecies = { adminViewModel.addSpecies(it) }
+            )
+
+            // Equipo, roles y estado de usuarios (HU-03, HU-05)
+            TeamManagementCard(
+                members = adminState.team,
+                onAddMember = { adminViewModel.addTeamMember(it) },
+                onChangeRole = { id, role -> adminViewModel.changeMemberRole(id, role) },
+                onToggleStatus = { id, active -> adminViewModel.toggleMemberStatus(id, active) }
+            )
 
             // Modo de conexión híbrida Nube (Railway) vs Local (USB)
             Surface(

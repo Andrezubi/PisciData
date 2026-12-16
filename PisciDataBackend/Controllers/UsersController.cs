@@ -91,6 +91,9 @@ namespace PisciDataBackend.Controllers
             if (user == null)
                 return Unauthorized(new { message = "Invalid credentials" });
 
+            if (user.IsActive == false)
+                return Unauthorized(new { message = "Tu cuenta está desactivada. Contacta al administrador." });
+
             var verified = BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash);
             if (!verified)
                 return Unauthorized(new { message = "Invalid credentials" });

@@ -23,8 +23,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import piscidatafrontend.shared.generated.resources.Res
 import piscidatafrontend.shared.generated.resources.img_login_bg
+import ucb.piscidata.auth.presentation.components.RecoverPasswordDialog
 import ucb.piscidata.auth.presentation.viewmodel.AuthEvent
 import ucb.piscidata.auth.presentation.viewmodel.AuthViewModel
+import ucb.piscidata.profile.presentation.viewmodel.AdminCatalogViewModel
 import ucb.piscidata.ui.components.FloatingNotificationBanner
 import ucb.piscidata.ui.components.NotificationKind
 import ucb.piscidata.ui.components.PisciDataLogo
@@ -33,12 +35,14 @@ import ucb.piscidata.ui.components.classifyNotification
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel = koinViewModel(),
+    adminViewModel: AdminCatalogViewModel = koinViewModel(),
     onLoginSuccess: () -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
     val state by viewModel.state.collectAsState()
     var visible by remember { mutableStateOf(false) }
     var bannerMessage by remember { mutableStateOf<String?>(null) }
+    var showRecoverDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         visible = true
@@ -228,6 +232,18 @@ fun LoginScreen(
                                     color = Color(0xFF1577C8)
                                 )
                             }
+
+                            TextButton(
+                                onClick = { showRecoverDialog = true },
+                                modifier = Modifier.align(Alignment.CenterHorizontally)
+                            ) {
+                                Text(
+                                    text = "¿Olvidaste tu contraseña?",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF475569)
+                                )
+                            }
                         }
                     }
 
@@ -249,5 +265,14 @@ fun LoginScreen(
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
         )
+
+        if (showRecoverDialog) {
+            RecoverPasswordDialog(
+                onSubmit = { phone, firstName, newPassword, onDone ->
+                    adminViewModel.recoverPassword(phone, firstName, newPassword, onDone)
+                },
+                onDismiss = { showRecoverDialog = false }
+            )
+        }
     }
 }

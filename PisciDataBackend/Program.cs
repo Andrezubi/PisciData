@@ -159,6 +159,8 @@ builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<WaterQualityService>();
 builder.Services.AddScoped<HealthTreatmentService>();
+builder.Services.AddScoped<SpeciesService>();
+builder.Services.AddScoped<UserAccessService>();
 
 
 

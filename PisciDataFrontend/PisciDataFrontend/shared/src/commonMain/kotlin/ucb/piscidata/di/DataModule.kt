@@ -41,6 +41,8 @@ import ucb.piscidata.farm.domain.repository.FarmRepository
 import ucb.piscidata.profile.data.datasource.ProfileRemoteDataSource
 import ucb.piscidata.profile.data.repository.ProfileRepositoryImpl
 import ucb.piscidata.profile.data.service.ProfileService
+import ucb.piscidata.profile.data.service.SpeciesCatalogService
+import ucb.piscidata.profile.data.service.UserAccessService
 import ucb.piscidata.profile.domain.repository.ProfileRepository
 import ucb.piscidata.reports.data.repository.ReportRepositoryImpl
 import ucb.piscidata.reports.data.service.ReportService
@@ -84,6 +86,8 @@ val dataModule = module {
 
     single<ProfileRemoteDataSource> { ProfileService() }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
+    single { UserAccessService(get()) }
+    single { SpeciesCatalogService(get()) }
 
     single { ReportService(get()) }
     single<ReportRepository> { ReportRepositoryImpl(get()) }
