@@ -40,6 +40,7 @@ import ucb.piscidata.database.presentation.screen.inventario.FeedFormScreen
 import ucb.piscidata.database.presentation.screen.inventario.InventarioTab
 import ucb.piscidata.database.presentation.screen.inventario.SupplyFormScreen
 import ucb.piscidata.database.presentation.screen.mortalidad.MortalidadTab
+import ucb.piscidata.database.presentation.screen.salud.SaludTab
 import ucb.piscidata.database.presentation.screen.waterquality.WaterQualityTab
 import ucb.piscidata.database.presentation.viewmodel.DatabaseEvent
 import ucb.piscidata.database.presentation.viewmodel.DatabaseViewModel
@@ -121,6 +122,7 @@ fun DatabaseScreen(
                             DbTab.CALIDAD_AGUA -> "Parámetros físico-químicos"
                             DbTab.COSECHA -> "Registro de cosechas"
                             DbTab.MORTALIDAD -> "Control de mortalidad"
+                            DbTab.SALUD -> "Salud y tratamientos"
                         },
                         trailingActions = {
                             val activeSearch = showSearch || state.searchQuery.isNotBlank()
@@ -231,7 +233,8 @@ fun DatabaseScreen(
                                         DbTab.BIOMETRIA to "Biometría",
                                         DbTab.CALIDAD_AGUA to "Agua",
                                         DbTab.COSECHA to "Cosecha",
-                                        DbTab.MORTALIDAD to "Mortalidad"
+                                        DbTab.MORTALIDAD to "Mortalidad",
+                                        DbTab.SALUD to "Salud"
                                     ).forEach { (tab, label) ->
                                         val selected = state.tab == tab
                                         val pillBg by animateColorAsState(
@@ -286,6 +289,7 @@ fun DatabaseScreen(
                             DbTab.CALIDAD_AGUA -> WaterQualityTab(state, viewModel)
                             DbTab.COSECHA -> CosechaTab(state, viewModel)
                             DbTab.MORTALIDAD -> MortalidadTab(state, viewModel)
+                            DbTab.SALUD -> SaludTab(state)
                         }
                     }
                 }

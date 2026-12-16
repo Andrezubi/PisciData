@@ -11,6 +11,7 @@ import ucb.piscidata.chat.data.service.ChatService
 import ucb.piscidata.chat.domain.repository.ChatRepository
 import ucb.piscidata.data.remote.RemoteHttpExecutor
 import ucb.piscidata.database.data.repository.FarmLookupRepositoryImpl
+import ucb.piscidata.database.data.repository.HealthTreatmentRepositoryImpl
 import ucb.piscidata.database.data.repository.InventoryRepositoryImpl
 import ucb.piscidata.database.data.repository.PondRepositoryImpl
 import ucb.piscidata.database.data.repository.ProductionCycleRepositoryImpl
@@ -22,8 +23,10 @@ import ucb.piscidata.database.data.service.PondService
 import ucb.piscidata.database.data.service.ProductionCycleService
 import ucb.piscidata.database.data.service.WaterQualityService
 import ucb.piscidata.database.data.service.HarvestService
+import ucb.piscidata.database.data.service.HealthTreatmentService
 import ucb.piscidata.database.data.service.MortalityService
 import ucb.piscidata.database.domain.repository.FarmLookupRepository
+import ucb.piscidata.database.domain.repository.HealthTreatmentRepository
 import ucb.piscidata.database.domain.repository.InventoryRepository
 import ucb.piscidata.database.domain.repository.PondRepository
 import ucb.piscidata.database.domain.repository.ProductionCycleRepository
@@ -67,6 +70,8 @@ val dataModule = module {
     single { WaterQualityService() }
     single { HarvestService() }
     single { MortalityService() }
+    single { HealthTreatmentService(get()) }
+    single<HealthTreatmentRepository> { HealthTreatmentRepositoryImpl(get()) }
 
     single { FarmLookupService() }
     single<FarmLookupRepository> { FarmLookupRepositoryImpl(get()) }

@@ -39,6 +39,10 @@ val domainModule = module {
     factory { UpdateSupplyUseCase(get()) }
     factory { DeleteInventoryItemUseCase(get()) }
     factory { GetSpeciesUseCase(get()) }
+    factory { GetHealthTreatmentsUseCase(get()) }
+    factory { CreateHealthTreatmentUseCase(get()) }
+    factory { UpdateHealthTreatmentUseCase(get()) }
+    factory { DeleteHealthTreatmentUseCase(get()) }
 
     factory { GetTasksUseCase(get()) }
     factory { ToggleTaskUseCase(get()) }

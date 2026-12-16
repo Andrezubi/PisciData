@@ -140,6 +140,7 @@ builder.Services.AddScoped<AiconversationRepository>();
 builder.Services.AddScoped<AimessageRepository>();
 builder.Services.AddScoped<TaskRepository>();
 builder.Services.AddScoped<WaterQualityRepository>();
+builder.Services.AddScoped<HealthTreatmentRepository>();
 
 // Services
 builder.Services.AddScoped<FarmService>();
@@ -157,6 +158,7 @@ builder.Services.AddScoped<AiChatService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<WaterQualityService>();
+builder.Services.AddScoped<HealthTreatmentService>();
 
 
 

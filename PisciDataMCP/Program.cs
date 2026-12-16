@@ -33,6 +33,7 @@ builder.Services
     .WithTools<TaskTools>()
     .WithTools<HarvestTools>()
     .WithTools<MortalityTools>()
-    .WithTools<ReportTools>();
+    .WithTools<ReportTools>()
+    .WithTools<HealthTreatmentTools>();
 
 await builder.Build().RunAsync();

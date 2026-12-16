@@ -40,8 +40,12 @@ namespace PisciDataBackend.Infraestructure.Clients
                 ["Biometric"]
             ),
             (
-                ["mortal", "muert", "baja", "enferm", "sanit", "salud", "fallec"],
+                ["mortal", "muert", "baja", "fallec"],
                 ["Mortality"]
+            ),
+            (
+                ["salud", "sanit", "enferm", "sintom", "síntom", "tratam", "medicam", "dosis", "hongo", "parasit", "parásit", "herid", "infecc"],
+                ["HealthTreatment", "Mortality"]
             ),
             (
                 ["cosech", "venta", "pesca", "finaliz", "cerrar", "superviv"],
